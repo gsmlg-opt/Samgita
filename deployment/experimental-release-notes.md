@@ -1,7 +1,24 @@
 This pre-1.0 release is experimental and intended for testing. All first-party
-apps, the four reusable Hex packages, the application archive and the Docker image
+apps, the four reusable Hex packages, the platform and CLI host archives, and the Docker image
 share one release version. Package versions are independent of the Codex
 app-server release and of the neutral wire schema version.
+
+Samgita 0.6.0 adds interactive provider sessions. Register an instance in
+Settings → Hosts, bind a repository checkout on its host in the project page,
+and open the session by its platform UUID. The separately installed
+`samgita_cli_host` release owns the CLI process and command receipts. Existing
+Codex session links continue to use the native app-server driver.
+
+Initialize-only probes on Linux negotiated ACP v1 with Antigravity 1.5.28,
+Grok Build 2.0.15 and Claude Agent ACP 0.115.0 (bundled Claude Code 2.1.333).
+Model-backed turns, real account and approval flows, vendor file edits, live
+SSH interruption and macOS startup remain unqualified. Functional coverage
+uses an account-free ACP process and disposable checkouts. See the host
+installation and per-provider evidence in
+[`docs/cli-providers`](https://github.com/gsmlg-opt/Samgita/tree/v0.6.0/docs/cli-providers).
+For rollback, finish or reconcile active turns, set
+`SAMGITA_CLI_PROVIDERS_ENABLED=false` and restart the platform. Retain the new
+tables, host journal and native account directories.
 
 Samgita 0.5.2 fixes two ways a Codex host could fail to show its projects.
 Compatible sessions now accept projects that omit the former `position` field.

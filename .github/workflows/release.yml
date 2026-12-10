@@ -103,6 +103,13 @@ jobs:
           mix assets.deploy
           mix release --overwrite
           cp "_build/prod/samgita-$RELEASE_VERSION.tar.gz" "$ARTIFACT_DIR/"
+      - name: Build standalone CLI host release
+        working-directory: apps/samgita_cli_host
+        run: |
+          mix deps.get --only prod
+          mix compile --warnings-as-errors
+          mix release samgita_cli_host --overwrite
+          tar -czf "$ARTIFACT_DIR/samgita_cli_host-$RELEASE_VERSION-linux-x86_64.tar.gz" -C _build/prod/rel/samgita_cli_host .
       - uses: docker/setup-buildx-action@v4
       - name: Build release image before publishing
         uses: docker/build-push-action@v7
