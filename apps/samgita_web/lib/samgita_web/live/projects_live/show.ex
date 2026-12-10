@@ -321,6 +321,12 @@ defmodule SamgitaWeb.ProjectsLive.Show do
             {@page["project"]["state"]} · version {@page["project"]["version"]} · {@project_id}
           </p><.link href={project_path(@project_id, @params)} class="text-primary">Refresh persisted state</.link>
         </header>
+        <.live_component
+          :if={Samgita.CLIProviders.enabled?()}
+          module={SamgitaWeb.ProviderLive.Project}
+          id={"project-cli-" <> @project_id}
+          project_id={@project_id}
+        />
         <div class="grid items-start gap-6 lg:grid-cols-2">
           <.dm_card>
             <:title>Project settings</:title><UI.command_form

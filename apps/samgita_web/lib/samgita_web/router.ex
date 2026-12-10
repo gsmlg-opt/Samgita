@@ -51,6 +51,7 @@ defmodule SamgitaWeb.Router do
     live "/github/repository/:id", GitHubLive.Repository, :show
     live "/agents", AgentsLive.Index, :index
     live "/agents/:id", AgentsLive.Show, :show
+    live "/sessions/:id", SessionsLive.Show, :provider
     live "/sessions/:host_id/new", SessionsLive.Show, :new
     live "/sessions/:host_id/:thread_id", SessionsLive.Show, :show
     live "/hub/projects", ProjectsLive.Hub, :index

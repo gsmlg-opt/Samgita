@@ -3,7 +3,7 @@ defmodule SamgitaWeb.SettingsLive.Index do
   use SamgitaWeb, :live_view
   alias Samgita.GitHub.Console
 
-  @sections [{"appearance", "Appearance"}, {"github", "GitHub"}]
+  @sections [{"appearance", "Appearance"}, {"hosts", "Hosts"}, {"github", "GitHub"}]
   @keys Enum.map(@sections, &elem(&1, 0))
   @repository_page_size 25
 

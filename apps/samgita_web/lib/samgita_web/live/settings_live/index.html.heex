@@ -37,6 +37,11 @@
           </div>
         </.dm_card>
       </div>
+      <.live_component
+        :if={@section == "hosts"}
+        module={SamgitaWeb.ProviderLive.Hosts}
+        id="provider-hosts"
+      />
       <div :if={@section == "github"} id="section-github" class="space-y-6">
         <.dm_card id="github-connection" variant="bordered">
           <:title>{gettext("GitHub")}</:title>

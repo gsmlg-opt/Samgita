@@ -30,7 +30,7 @@ function Context({ metadata, bridge }) {
     Chat.ComposerContext,
     { "data-session-context": true },
     project && h(Chat.ComposerContextItem, { icon: h(Icon, { path: icons.folder }) }, project),
-    h(Chat.ComposerContextItem, { icon: h(Icon, { path: location === "Local" ? icons.laptop : icons.web }) }, location),
+    location && h(Chat.ComposerContextItem, { icon: h(Icon, { path: location === "Local" ? icons.laptop : icons.web }) }, location),
     plan &&
       h(
         Chat.ComposerContextItem,
@@ -398,6 +398,39 @@ function Attachments({ items, onRemove }) {
 // Drafts survive a remount of the same conversation (for example a reconnect).
 const drafts = new Map()
 
+// Keep only the opaque receipt token across LiveView/SSH reconnects and reloads.
+// An unanswered operation always retries with the same ID.
+const receiptIds = new Map()
+function receiptId(key) {
+  if (receiptIds.has(key)) return receiptIds.get(key)
+  let id
+  try { id = sessionStorage.getItem(key) } catch {}
+  if (!id) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
+    id = [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join("-")
+    try { sessionStorage.setItem(key, id) } catch {}
+  }
+  receiptIds.set(key, id)
+  return id
+}
+
+async function promptReceiptKey(id, text) {
+  const scope = `samgita:prompt:${id}`
+  // On plain HTTP keep the opaque per-session token. A confirmed payload
+  // conflict releases it for a fresh manual submission on those browsers.
+  if (!crypto.subtle) return scope
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))
+  return `${scope}:${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`
+}
+
+function acknowledged(key) {
+  receiptIds.delete(key)
+  try { sessionStorage.removeItem(key) } catch {}
+}
+
 function Composer(props) {
   const id = props.state.conversationId
   const metadata = props.metadata || {}
@@ -426,13 +459,13 @@ function Composer(props) {
   const trigger = /(^|\s)([/$])([^\s/$]*)$/.exec(value)
   const triggered = trigger !== null
   useEffect(() => {
-    if (!triggered || skills !== null) return
+    if (metadata.acp || !triggered || skills !== null) return
     setSkills([])
     props.bridge
       .send("catalog", {})
       .then((reply) => setSkills(reply.skills || []))
       .catch(() => setSkills([]))
-  }, [triggered, skills])
+  }, [triggered, skills, metadata.acp])
   const query = trigger ? trigger[3].toLowerCase() : null
   const completion = {
     label: "Skills",
@@ -471,9 +504,9 @@ function Composer(props) {
         context: h(Context, { metadata, bridge: props.bridge }),
         value,
         onValueChange: update,
-        completion,
+        completion: metadata.acp ? undefined : completion,
         // While Codex works the message joins the running turn (server: turn/steer).
-        generating: props.active,
+        generating: props.active && (!metadata.acp || metadata.can_stop),
         canSubmit: props.canSubmit,
         busy,
         error: error || notice || undefined,
@@ -482,24 +515,41 @@ function Composer(props) {
         sendLabel: "Send",
         stopLabel: "Stop",
         textareaProps: {
-          "aria-label": "Message to Codex",
-          placeholder: props.active ? "Add to what Codex is doing" : "Do anything",
+          "aria-label": `Message to ${metadata.provider || "Codex"}`,
+          placeholder: props.active ? (metadata.acp ? "Draft your next message" : "Add to what Codex is doing") : "Do anything",
         },
-        onStop: () => props.bridge.send("stop", {}).catch((e) => setError(e.message)),
+        onStop: async () => {
+          const key = `samgita:stop:${id}:${metadata.generation}:${metadata.turn_id}`
+          try {
+            await props.bridge.send("stop", metadata.acp ? { generation: metadata.generation, turn_id: metadata.turn_id, command_id: receiptId(key) } : {})
+            if (metadata.acp) acknowledged(key)
+          } catch (e) { setError(e.message) }
+        },
         onSubmit: async ({ value }) => {
           setError(undefined)
+          let key
           try {
-            await submit({ text: value, attachments: attachments.map(({ type, path }) => ({ type, path })) })
+            if (metadata.acp) {
+              key = await promptReceiptKey(id, value)
+              await submit({ text: value, command_id: receiptId(key), generation: metadata.generation })
+              acknowledged(key)
+            } else {
+              await submit({ text: value, attachments: attachments.map(({ type, path }) => ({ type, path })) })
+            }
             drafts.delete(id)
             setAttachments([])
             return true
-          } catch {
-            // useChatSubmission keeps the rejection in `notice`; the draft stays.
+          } catch (error) {
+            if (key && error.response?.code === "command_conflict") {
+              acknowledged(key)
+              setError("The host already recorded a different message with this ID. Review the transcript before sending this draft.")
+            }
+            // An ambiguous response retains the token and draft.
             return false
           }
         },
       },
-      h(AddMenu, { metadata, bridge: props.bridge, conversationId: id, onInsertPath: insertPath, onAttach: attach }),
+      !metadata.acp && h(AddMenu, { metadata, bridge: props.bridge, conversationId: id, onInsertPath: insertPath, onAttach: attach }),
       h(Settings, { metadata, bridge: props.bridge, conversationId: id }),
     ),
   )
@@ -507,6 +557,14 @@ function Composer(props) {
 
 function ToolBody({ tool }) {
   const result = tool.result
+  if (tool.kind === "diff")
+    return h(Chat.ToolResult, null,
+      h("code", { className: "block break-all" }, tool.path),
+      h("pre", { className: "max-h-80 overflow-auto whitespace-pre-wrap", "aria-label": "File changes" },
+        tool.old_text != null && h("del", { className: "block text-error" }, tool.old_text),
+        tool.new_text != null && h("ins", { className: "block text-success" }, tool.new_text)))
+  if (tool.kind === "tool" && tool.text)
+    return h(Chat.ToolResult, null, h("pre", { className: "max-h-80 overflow-auto whitespace-pre-wrap" }, tool.text))
   if (tool.kind === "command")
     return h(
       Chat.ToolResult,
@@ -566,7 +624,13 @@ function Request({ request, bridge }) {
     setPending(true)
     setNotice("")
     try {
-      await bridge.send("decide", { key: request.key, decision })
+      if (request.options) {
+        const key = `samgita:decision:${request.key}`
+        await bridge.send("decide", { request_id: request.request_id, decision_id: request.decision_id, decision, generation: request.generation, command_id: receiptId(key) })
+        acknowledged(key)
+      } else {
+        await bridge.send("decide", { key: request.key, decision })
+      }
     } catch (error) {
       setNotice(error.message)
       setPending(false)
@@ -581,11 +645,11 @@ function Request({ request, bridge }) {
       state: request.answerable ? "pending" : "answer-elsewhere",
       pending,
       actions: request.answerable
-        ? DECISIONS.map((decision) => ({ ...decision, onSelect: () => decide(decision.id) }))
+        ? (request.options || DECISIONS).map((decision) => ({ ...decision, onSelect: () => decide(decision.id) }))
         : [],
       explanation: request.answerable
         ? notice && h("p", { role: "alert", className: "text-error" }, notice)
-        : h("p", null, "Answer this request in a Codex app; Samgita cannot answer it yet."),
+        : h("p", null, request.options ? "Decisions are unavailable for this instance." : "Answer this request in a Codex app; Samgita cannot answer it yet."),
     },
     request.command && h("code", { className: "block whitespace-pre-wrap break-all" }, request.command),
     request.reason && h("p", null, request.reason),
@@ -617,7 +681,7 @@ function Message({ message, targetId, timeline, bridge }) {
     ...(message.requests || []).map((request) => h(Request, { key: request.key, request, bridge })),
     message.content
       ? h(Chat.Content, { streaming }, h(Markdown, { markdown: message.content }))
-      : streaming && h(Chat.Typing, { "aria-label": "Codex is working" }),
+      : streaming && h(Chat.Typing, { "aria-label": `${message.author || "Codex"} is working` }),
   )
 }
 

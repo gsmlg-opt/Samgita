@@ -1,6 +1,6 @@
 defmodule SamgitaWeb.SessionsItemsTest do
   use ExUnit.Case, async: true
-  alias SamgitaWeb.SessionsLive.Items
+  alias SamgitaWeb.SessionsLive.Codex.Items
 
   test "work before a Codex reply is grouped with it; trailing work forms a reply without text" do
     items = [

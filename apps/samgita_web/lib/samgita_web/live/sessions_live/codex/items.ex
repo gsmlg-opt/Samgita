@@ -1,4 +1,4 @@
-defmodule SamgitaWeb.SessionsLive.Items do
+defmodule SamgitaWeb.SessionsLive.Codex.Items do
   @moduledoc """
   Folds Codex thread items and live notifications into the rows a session page
   renders with the DuskMoon React chat. Unknown item types render as a short
