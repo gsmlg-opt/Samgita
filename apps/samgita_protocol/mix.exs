@@ -4,7 +4,7 @@ defmodule SamgitaProtocol.MixProject do
   def project do
     [
       app: :samgita_protocol,
-      version: "0.5.2",
+      version: "0.6.0",
       description:
         "Transport-independent Agent protocol with versioned schemas and explicit lifecycle semantics.",
       package: [
