@@ -5,7 +5,7 @@ does not establish real Agent-service integration or platform production readine
 
 This standalone Mix package carries `samgita_protocol` JSON text frames over RFC
 6455 WebSockets at `/app-server`. It uses Gaoxy and the Gaoxy-compatible WebSockAdapter for the server
-and `http_web_socket` 1.0.0-rc.5 for the client. MintWebSocket remains test-only
+and `http_web_socket` 1.0.1 for the client. MintWebSocket remains test-only
 for the independent raw-wire oracle. It has no Phoenix, Repo, provider or Backplane
 dependency and starts no listener or Agent automatically. Requiring this package
 does not start another Sigma/Synapsis service.

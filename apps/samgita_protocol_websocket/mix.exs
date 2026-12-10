@@ -19,11 +19,11 @@ defmodule SamgitaProtocolWebSocket.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       deps: [
         {:samgita_protocol, "~> 0.5", path: "../samgita_protocol"},
-        {:gaoxy_http, "~> 0.15"},
-        {:plug, "~> 1.19"},
+        {:gaoxy_http, "~> 0.16"},
+        {:plug, "~> 1.20"},
         {:plug_crypto, "~> 2.2"},
-        {:websock_adapter, "~> 0.15", hex: :gaoxy_websock_adapter},
-        {:http_web_socket, "~> 1.0.0-rc.5"},
+        {:websock_adapter, "~> 0.16", hex: :gaoxy_websock_adapter},
+        {:http_web_socket, "~> 1.0.1"},
         # Independent raw/malformed-frame oracle for the retained protocol tests.
         {:mint_web_socket, "~> 1.0", only: :test}
       ]

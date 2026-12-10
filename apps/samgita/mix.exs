@@ -28,13 +28,13 @@ defmodule Samgita.MixProject do
       {:samgita_protocol, path: "../samgita_protocol"},
       {:samgita_protocol_websocket, path: "../samgita_protocol_websocket"},
       {:samgita_codex_driver, path: "../samgita_codex_driver"},
-      {:ecto_sql, "~> 3.14"},
-      {:postgrex, ">= 0.0.0"},
+      {:ecto_sql, "~> 3.15"},
+      {:postgrex, ">= 0.23.0"},
       {:phoenix_pubsub, "~> 2.3"},
       {:styx, "~> 0.2"},
       {:jason, "~> 1.4"},
       {:tzdata, "~> 1.1"},
-      {:http_fetch, "~> 1.0.0-rc.5"}
+      {:http_fetch, "~> 1.0.1"}
     ]
   end
 end

@@ -43,8 +43,8 @@ defmodule SamgitaWeb.MixProject do
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.7", only: :dev},
       {:phoenix_live_view, "~> 1.2"},
-      {:phoenix_ecto, "~> 4.5"},
-      {:lazy_html, ">= 0.1.13"},
+      {:phoenix_ecto, "~> 4.7"},
+      {:lazy_html, ">= 0.1.16"},
       {:duskmoon_bundler, "~> 10.1", runtime: Mix.env() in [:dev, :test]},
       {:duskmoon_bundler_runtime, "~> 10.1"},
       {:heroicons,
@@ -54,12 +54,12 @@ defmodule SamgitaWeb.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:duskmoon_phoenix, "2.0.0-rc.3"},
-      {:gaoxy_http, "~> 0.15"},
-      {:websock_adapter, "~> 0.15", hex: :gaoxy_websock_adapter, override: true},
+      {:duskmoon_phoenix, "2.6.0"},
+      {:gaoxy_http, "~> 0.16"},
+      {:websock_adapter, "~> 0.16", hex: :gaoxy_websock_adapter, override: true},
       {:telemetry_metrics, "~> 1.2"},
       {:telemetry_poller, "~> 1.0"},
-      {:gettext, "~> 1.0"},
+      {:gettext, "~> 1.1"},
       {:jason, "~> 1.4"}
     ]
   end

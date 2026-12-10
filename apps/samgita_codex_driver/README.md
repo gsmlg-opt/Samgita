@@ -19,7 +19,7 @@ owned cleanup. Scripted fault tests cover uncertainty separately. These scoped
 checks do not establish the remaining full-compatibility or platform gates.
 
 The package depends on the reusable `samgita_protocol_codex` schema/wire package
-and `http_web_socket` 1.0.0-rc.5 transport. It has no Repo, project schema, orchestration,
+and `http_web_socket` 1.0.1 transport. It has no Repo, project schema, orchestration,
 Phoenix or application configuration inheritance. Loading it starts no listener,
 provider or Codex process; the consumer explicitly starts a Session.
 
