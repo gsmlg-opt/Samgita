@@ -4,7 +4,7 @@ defmodule SamgitaCliHost.MixProject do
   def project do
     [
       app: :samgita_cli_host,
-      version: "0.6.0",
+      version: "0.6.1",
       elixir: "~> 1.18",
       build_path: "_build",
       deps_path: "deps",
