@@ -26,6 +26,7 @@ def run(release):
                                      state_dir=str(base / "journal"), instances={"dev": preset})))
         env = dict(os.environ, SAMGITA_CLI_HOST_CONFIG=str(config), ERL_FLAGS="+S 2:2",
                    RELEASE_DISTRIBUTION="none")
+        env.pop("SHELL", None)
         binding = dict(session_id="release-smoke", profile="antigravity", instance_id="dev",
                        account_version="fixture", workspace=temp)
         proxy = [str(release / "bin" / "samgita-cli-proxy"), str(socket)]

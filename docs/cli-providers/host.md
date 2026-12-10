@@ -50,6 +50,8 @@ The host release starts without Erlang distribution. Its private Unix socket is 
 
 ## Start the service
 
+Starting with 0.6.1, the release launcher supplies `SHELL=/bin/sh` when the service manager omits `SHELL`. The erlexec process helper needs this variable during startup. A service unit can use the default or set its own shell path.
+
 For a systemd user service, place the following in `~/.config/systemd/user/samgita-cli-host.service`. On NixOS set PATH to the actual user/system tool locations. Optional credential variables can be supplied via a private environment file owned by the service user.
 
 ```ini
@@ -123,4 +125,4 @@ MIX_ENV=prod mix release --overwrite
 python3 -B test/host_release_restart.py _build/prod/rel/samgita_cli_host
 ```
 
-The socket fixture covers a per-request disconnect, a frozen stdio writer killed after recording intent, repeated commands, bounded replay, a final in-flight update on cancel and explicit recovery. The release fixture checks exclusive journal ownership, kills a disposable host process during a turn, starts a fresh release against its journal and reattaches through the shipped proxy. Both use an account-free Python ACP peer.
+The socket fixture covers a per-request disconnect, a frozen stdio writer killed after recording intent, repeated commands, bounded replay, a final in-flight update on cancel and explicit recovery. Before publication the Release workflow exercises the built Linux host with `SHELL` unset. The release fixture checks exclusive journal ownership, kills a disposable host process during a turn, starts a fresh release against its journal and reattaches through the shipped proxy. It recovers the native history and reconciles the interrupted command before sending the next turn. Both fixtures use an account-free Python ACP peer.

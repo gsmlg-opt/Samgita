@@ -109,6 +109,7 @@ jobs:
           mix deps.get --only prod
           mix compile --warnings-as-errors
           mix release samgita_cli_host --overwrite
+          python3 -B test/host_release_restart.py _build/prod/rel/samgita_cli_host
           tar -czf "$ARTIFACT_DIR/samgita_cli_host-$RELEASE_VERSION-linux-x86_64.tar.gz" -C _build/prod/rel/samgita_cli_host .
       - uses: docker/setup-buildx-action@v4
       - name: Build release image before publishing

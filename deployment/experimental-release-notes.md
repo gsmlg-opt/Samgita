@@ -3,6 +3,12 @@ apps, the four reusable Hex packages, the platform and CLI host archives, and th
 share one release version. Package versions are independent of the Codex
 app-server release and of the neutral wire schema version.
 
+Samgita 0.6.1 fixes CLI host startup under service managers that omit `SHELL`.
+The host launcher supplies `/bin/sh` for erlexec in that environment. Before
+publication the Release workflow starts the built Linux host with `SHELL` unset,
+interrupts a fixture turn, then verifies proxy reconnection, native history
+recovery and command receipt reconciliation after restart.
+
 Samgita 0.6.0 adds interactive provider sessions. Register an instance in
 Settings → Hosts, bind a repository checkout on its host in the project page,
 and open the session by its platform UUID. The separately installed
@@ -79,8 +85,8 @@ bundled in the image. The local transport still sees the container filesystem.
 
 The release builds every archive, compiles the extracted Hex packages in an
 outside consumer, runs the reviewed release-helper functional tests, and builds
-the application and container before publication. Those checks start no
-database or service.
+the application and container before publication. The separate host restart
+check uses a disposable Unix socket, journal and account-free ACP peer.
 
 Known limits remain open:
 
