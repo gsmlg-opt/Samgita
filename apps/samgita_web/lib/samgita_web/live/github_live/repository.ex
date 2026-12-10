@@ -330,6 +330,14 @@ defmodule SamgitaWeb.GitHubLive.Repository do
 
   defp run_status(run), do: run.conclusion || String.replace(run.status, "_", " ")
 
+  defp workflow_empty_message(workflows) do
+    cond do
+      workflows.synced_at -> gettext("No workflow runs.")
+      workflows.status == :failed -> gettext("No saved workflow runs.")
+      true -> gettext("Waiting for the first workflow sync.")
+    end
+  end
+
   attr :id, :string, required: true
   attr :title, :string, required: true
   attr :kind, :atom, required: true
@@ -360,35 +368,20 @@ defmodule SamgitaWeb.GitHubLive.Repository do
           empty_message={
             if @pending, do: gettext("Awaiting first sync."), else: gettext("No open items.")
           }
-        />
-        <nav
-          :if={@result.pages > 1}
-          aria-label={gettext("%{list} pages", list: @title)}
-          class="mt-5 flex items-center justify-between gap-2"
         >
-          <.link
-            :if={@result.page > 1}
-            id={@id <> "-previous"}
-            patch={page_path(@kind, @repository_id, @result.page - 1, @issue_page, @pull_page)}
-            class="btn btn-ghost btn-sm"
-          >{gettext("Previous")}</.link>
-          <span :if={@result.page == 1} class="btn btn-ghost btn-sm" aria-disabled="true">{gettext(
-            "Previous"
-          )}</span>
-          <span class="text-sm text-on-surface-variant">{gettext("Page %{page} of %{pages}",
-            page: @result.page,
-            pages: @result.pages
-          )}</span>
-          <.link
-            :if={@result.page < @result.pages}
-            id={@id <> "-next"}
-            patch={page_path(@kind, @repository_id, @result.page + 1, @issue_page, @pull_page)}
-            class="btn btn-ghost btn-sm"
-          >{gettext("Next")}</.link>
-          <span :if={@result.page == @result.pages} class="btn btn-ghost btn-sm" aria-disabled="true">{gettext(
-            "Next"
-          )}</span>
-        </nav>
+          <:footer :if={@result.pages > 1}>
+            <ItemTable.pagination
+              id_prefix={@id}
+              label={gettext("%{list} pages", list: @title)}
+              page={@result.page}
+              pages={@result.pages}
+              previous_path={
+                page_path(@kind, @repository_id, @result.page - 1, @issue_page, @pull_page)
+              }
+              next_path={page_path(@kind, @repository_id, @result.page + 1, @issue_page, @pull_page)}
+            />
+          </:footer>
+        </ItemTable.table>
       </.dm_card>
     </section>
     """

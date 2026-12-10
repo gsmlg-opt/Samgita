@@ -16,6 +16,7 @@ import { SessionChat } from "./session_chat.js"
 import { GitHubPAT } from "./github_pat"
 import { GitHubClipboard } from "./github_clipboard"
 import { GitHubMergeDialog } from "./github_merge_dialog"
+import { RecordGrid } from "./record_grid.js"
 
 // Extend Window interface for custom properties
 declare global {
@@ -47,7 +48,7 @@ if (!csrfToken) {
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: { _csrf_token: csrfToken },
-  hooks: { ThemeSwitcher, DuskmoonPopover, SessionChat, GitHubPAT, GitHubClipboard, GitHubMergeDialog },
+  hooks: { ThemeSwitcher, DuskmoonPopover, SessionChat, GitHubPAT, GitHubClipboard, GitHubMergeDialog, RecordGrid },
 })
 
 // Show progress bar on live navigation and form submits

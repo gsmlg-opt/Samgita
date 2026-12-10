@@ -135,7 +135,7 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
 
     assert has_element?(view, "table#github-items tbody tr#github-item-101-31")
     refute has_element?(view, "#github-item-101-1")
-    view |> element("#github-next") |> render_click()
+    view |> element("#github-items-grid[data-paged=true] #github-next") |> render_click()
     assert has_element?(view, "#github-item-101-1")
     refute has_element?(view, "#github-item-101-31")
     assert has_element?(view, "#github-repository-filter option[value='101'][selected]")
@@ -379,7 +379,12 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     :ok = Console.save_selection(Console.version(), [101, 201, 202, 301], [33])
     jobs_before = Repo.aggregate(Styx.Job, :count)
     {:ok, view, _html} = live(conn, ~p"/github")
-    assert has_element?(view, "#github-repository-summary-301")
+
+    assert has_element?(
+             view,
+             "#github-overview-grid[data-paged=true] #github-repository-summary-301"
+           )
+
     refute has_element?(view, "#github-repository-summary-101")
     view |> element("#github-next") |> render_click()
     assert has_element?(view, "#github-repository-summary-101", "Not synced")
@@ -458,14 +463,21 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     refute has_element?(detail, "#github-repository-pulls")
     refute has_element?(detail, "#github-repository-detail a[href*='demo-tools/samgita']")
 
-    detail |> element("#github-repository-issues-next") |> render_click()
+    detail
+    |> element("#github-repository-issues-table-grid #github-repository-issues-next")
+    |> render_click()
+
     assert has_element?(detail, "#github-repository-issues-item-1")
     refute has_element?(detail, "#github-repository-issues-item-32")
     detail |> element("#github-repository-tab-pulls") |> render_click()
     assert has_element?(detail, "#github-repository-pulls-item-132", "Repository pull 132")
     refute has_element?(detail, "#github-repository-pulls-item-130")
     refute has_element?(detail, "#github-repository-issues")
-    detail |> element("#github-repository-pulls-next") |> render_click()
+
+    detail
+    |> element("#github-repository-pulls-table-grid #github-repository-pulls-next")
+    |> render_click()
+
     assert has_element?(detail, "#github-repository-pulls-item-101")
     detail |> element("#github-repository-tab-issues") |> render_click()
     assert has_element?(detail, "#github-repository-issues-item-1")
@@ -846,7 +858,16 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     refute_received {:github_fixture_workflows, _}
     assert :ok = GitHubPatWorkflowWorker.perform(Repo.get!(Styx.Job, snapshot.job_id))
     assert_received {:github_fixture_workflows, 101}
-    assert has_element?(view, "#github-workflow-run-7001", "success")
+
+    assert has_element?(
+             view,
+             "#github-workflow-runs-grid[data-paged=false] #github-workflow-run-7001",
+             "success"
+           )
+
+    assert has_element?(view, "#github-workflow-runs-grid th[data-grid-type=number]", "#")
+    assert has_element?(view, "#github-workflow-run-7001 [data-grid-value='41']", "#41")
+
     refute has_element?(view, "#github-repository-sync-status")
     view |> element("#github-repository-sync") |> render_click()
     assert workflow_snapshot(101).job_id != snapshot.job_id

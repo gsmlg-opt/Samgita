@@ -10,21 +10,33 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
   attr :show_repository, :boolean, default: false
   attr :empty_message, :string, required: true
   attr :empty_id, :string, default: nil
+  slot :footer
 
   def table(assigns) do
     ~H"""
-    <div class="overflow-x-auto">
-      <table id={@id} class="table w-full">
+    <SamgitaWeb.RecordGrid.grid
+      id={@id <> "-grid"}
+      label={if @kind == :issues, do: gettext("Issues"), else: gettext("Pull Requests")}
+      paged
+      empty_message={@empty_message}
+    >
+      <table id={@id} class="table table-compact table-hover w-full">
         <thead>
           <tr>
-            <th scope="col">#</th>
-            <th :if={@show_repository} scope="col">{gettext("Repository")}</th>
-            <th scope="col">{gettext("Title")}</th>
-            <th scope="col">{gettext("Author")}</th>
-            <th :if={@kind == :issues} scope="col">{gettext("Type")}</th>
-            <th scope="col">{gettext("Labels")}</th>
-            <th scope="col">{gettext("Updated")}</th>
-            <th scope="col">{gettext("Actions")}</th>
+            <th scope="col" data-grid-width="64" data-grid-pin>#</th>
+            <th scope="col" data-grid-width="280">{gettext("Title")}</th>
+            <th :if={@show_repository} scope="col" data-grid-width="176">{gettext("Repository")}</th>
+            <th scope="col" data-grid-width="128">{gettext("Author")}</th>
+            <th :if={@kind == :issues} scope="col" data-grid-width="112">{gettext("Type")}</th>
+            <th scope="col" data-grid-width="144">{gettext("Labels")}</th>
+            <th scope="col" data-grid-width="168">{gettext("Updated")}</th>
+            <th
+              scope="col"
+              data-grid-actions
+              data-grid-width={if @kind == :issues, do: 112, else: 192}
+            >
+              {gettext("Actions")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -46,7 +58,47 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
           />
         </tbody>
       </table>
-    </div>
+      <:footer :if={@footer != []}>{render_slot(@footer)}</:footer>
+    </SamgitaWeb.RecordGrid.grid>
+    """
+  end
+
+  attr :id_prefix, :string, required: true
+  attr :label, :string, required: true
+  attr :page, :integer, required: true
+  attr :pages, :integer, required: true
+  attr :previous_path, :string, required: true
+  attr :next_path, :string, required: true
+
+  def pagination(assigns) do
+    ~H"""
+    <nav
+      id={@id_prefix <> "-pagination"}
+      aria-label={@label}
+      class="flex w-full flex-wrap items-center gap-2"
+    >
+      <span class="me-auto text-sm text-on-surface-variant">
+        {gettext("Page %{page} of %{pages}", page: @page, pages: @pages)}
+      </span>
+      <.link
+        :if={@page > 1}
+        id={@id_prefix <> "-previous"}
+        patch={@previous_path}
+        class="btn btn-ghost btn-sm"
+      >
+        {gettext("Previous")}
+      </.link>
+      <span :if={@page == 1} class="btn btn-ghost btn-sm" aria-disabled="true">{gettext("Previous")}</span>
+      <.link
+        :if={@page < @pages}
+        id={@id_prefix <> "-next"}
+        patch={@next_path}
+        class="btn btn-ghost btn-sm"
+      >
+        {gettext("Next")}
+      </.link>
+      <span :if={@page == @pages} class="btn btn-ghost btn-sm" aria-disabled="true">{gettext("Next")}</span>
+    </nav>
     """
   end
 
@@ -68,19 +120,19 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
     ~H"""
     <tr id={@row_id}>
       <th scope="row" class="font-normal">#{@item.number}</th>
-      <td :if={@show_repository} class="max-w-52">
-        <.link
-          navigate={~p"/github/repository/#{@item.repository_id}?#{[tab: @kind]}"}
-          class="break-words text-primary hover:underline"
-        >{@item.full_name}</.link>
-      </td>
       <td class="min-w-48 max-w-md">
         <a
           href={@item.url}
           target="_blank"
           rel="noopener noreferrer"
-          class="break-words font-semibold text-primary hover:underline"
+          class="break-words font-semibold text-on-surface underline decoration-primary underline-offset-2"
         >{@item.title}</a>
+      </td>
+      <td :if={@show_repository} class="max-w-52">
+        <.link
+          navigate={~p"/github/repository/#{@item.repository_id}?#{[tab: @kind]}"}
+          class="break-words text-on-surface underline decoration-primary underline-offset-2"
+        >{@item.full_name}</.link>
       </td>
       <td>{@item.author}</td>
       <td :if={@kind == :issues}>{Map.get(@item, :issue_type) || "—"}</td>

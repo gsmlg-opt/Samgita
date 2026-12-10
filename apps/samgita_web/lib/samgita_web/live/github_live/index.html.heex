@@ -146,17 +146,29 @@
           )}</span>
         </span>
       </:title>
-      <div :if={@rows != []} class="overflow-x-auto">
-        <table class="table w-full">
+      <SamgitaWeb.RecordGrid.grid
+        id="github-overview-grid"
+        label={gettext("Repositories")}
+        paged
+        empty_message={gettext("No matching repositories.")}
+      >
+        <table class="table table-compact table-hover w-full">
           <thead>
             <tr>
-              <th scope="col">{gettext("Repository")}</th>
-              <th scope="col" class="text-right">{gettext("Issues")}</th>
-              <th scope="col" class="text-right">{gettext("Pull Requests")}</th>
-              <th scope="col">{gettext("Last synced")}</th>
+              <th scope="col" data-grid-width="288">{gettext("Repository")}</th>
+              <th scope="col" data-grid-width="96" class="text-right">{gettext("Issues")}</th>
+              <th scope="col" data-grid-width="136" class="text-right">
+                {gettext("Pull Requests")}
+              </th>
+              <th scope="col" data-grid-width="180">{gettext("Last synced")}</th>
             </tr>
           </thead>
           <tbody>
+            <tr :if={@rows == []}>
+              <td id="github-feed-empty" colspan="4" class="text-on-surface-variant">
+                {gettext("No matching repositories.")}
+              </td>
+            </tr>
             <tr :for={row <- @rows} id={"github-repository-summary-#{row.repository.id}"}>
               <th scope="row" class="font-normal">
                 <.link
@@ -204,13 +216,20 @@
             </tr>
           </tbody>
         </table>
-      </div>
-      <p :if={@rows == []} id="github-feed-empty" class="text-on-surface-variant">
-        {gettext("No matching repositories.")}
-      </p>
+        <:footer :if={@pages > 1}>
+          <ItemTable.pagination
+            id_prefix="github"
+            label={gettext("GitHub pages")}
+            page={@page}
+            pages={@pages}
+            previous_path={github_path(@tab, @filters, @page - 1)}
+            next_path={github_path(@tab, @filters, @page + 1)}
+          />
+        </:footer>
+      </SamgitaWeb.RecordGrid.grid>
     </.dm_card>
 
-    <.dm_card :if={@tab != :overview} id="github-results" variant="bordered">
+    <div :if={@tab != :overview} id="github-results" class="min-w-0">
       <ItemTable.feedback status={@action_status} error={@action_error} />
       <%= if repository = closed_repository(@closed_issue, @settings, @filters) do %>
         <ItemTable.closed_issue
@@ -232,37 +251,18 @@
             do: gettext("Awaiting first sync."),
             else: gettext("No matching items. Sync to update.")
         }
-      />
-    </.dm_card>
-
-    <nav
-      :if={@pages > 1}
-      id="github-pagination"
-      aria-label={gettext("GitHub pages")}
-      class="flex items-center justify-between gap-3"
-    >
-      <.link
-        :if={@page > 1}
-        id="github-previous"
-        patch={github_path(@tab, @filters, @page - 1)}
-        class="btn btn-ghost"
       >
-        {gettext("Previous")}
-      </.link>
-      <span :if={@page == 1} class="btn btn-ghost" aria-disabled="true">{gettext("Previous")}</span>
-      <span class="text-sm text-on-surface-variant">{gettext("Page %{page} of %{pages}",
-        page: @page,
-        pages: @pages
-      )}</span>
-      <.link
-        :if={@page < @pages}
-        id="github-next"
-        patch={github_path(@tab, @filters, @page + 1)}
-        class="btn btn-ghost"
-      >
-        {gettext("Next")}
-      </.link>
-      <span :if={@page == @pages} class="btn btn-ghost" aria-disabled="true">{gettext("Next")}</span>
-    </nav>
+        <:footer :if={@pages > 1}>
+          <ItemTable.pagination
+            id_prefix="github"
+            label={gettext("GitHub pages")}
+            page={@page}
+            pages={@pages}
+            previous_path={github_path(@tab, @filters, @page - 1)}
+            next_path={github_path(@tab, @filters, @page + 1)}
+          />
+        </:footer>
+      </ItemTable.table>
+    </div>
   </div>
 </section>

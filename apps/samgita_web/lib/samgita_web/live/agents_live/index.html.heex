@@ -188,13 +188,25 @@
   </.dm_card>
   <.dm_card variant="bordered">
     <:title>{gettext("Agents")}</:title>
-    <p :if={@page["data"] == []} id="agents-empty">
-      {gettext("No Agents on this page. Use Add Agent to connect one.")}
-    </p>
-    <div class="overflow-x-auto">
-      <.dm_table :if={@page["data"] != []} id="agents-list" data={@page["data"]}>
-        <:col :let={agent} label={gettext("Agent")}>
-          <.dm_link navigate={~p"/agents/#{agent["id"]}"}>{agent["name"]}</.dm_link>
+    <SamgitaWeb.RecordGrid.grid
+      id="agents-grid"
+      label={gettext("Registered Agents")}
+      paged={true}
+      empty_message={gettext("No Agents on this page. Use Add Agent to connect one.")}
+    >
+      <p :if={@page["data"] == []} id="agents-empty">
+        {gettext("No Agents on this page. Use Add Agent to connect one.")}
+      </p>
+      <.dm_table
+        id={if @page["data"] != [], do: "agents-list"}
+        data={@page["data"]}
+        compact
+        aria-label={gettext("Registered Agents")}
+      >
+        <:col :let={agent} label={gettext("Agent")} label_class="record-grid-pin">
+          <.dm_link navigate={~p"/agents/#{agent["id"]}"} data-grid-row-id={agent["id"]}>
+            {agent["name"]}
+          </.dm_link>
           <span class="block text-xs text-on-surface-variant">{kind(agent)}</span>
         </:col>
         <:col :let={agent} label={gettext("Address")}>
@@ -232,7 +244,7 @@
             <% end %>
           <% end %>
         </:col>
-        <:col :let={agent} label={gettext("Actions")}>
+        <:col :let={agent} label={gettext("Actions")} label_class="record-grid-actions">
           <div class="flex flex-wrap gap-2">
             <.dm_btn
               :if={inbound?(agent) and Map.has_key?(@ingress.connected, agent["id"])}
@@ -295,17 +307,29 @@
           </div>
         </:col>
       </.dm_table>
-    </div>
-    <nav aria-label={gettext("Agent pages")} class="mt-4 flex items-center gap-4">
-      <.dm_link
-        :if={@page["offset"] > 0}
-        patch={~p"/agents?offset=#{max(@page["offset"] - 25, 0)}"}
-      >{gettext("Previous")}</.dm_link>
-      <span>{gettext("%{total} registered", total: @page["total"])}</span>
-      <.dm_link
-        :if={@page["offset"] + 25 < @page["total"]}
-        patch={~p"/agents?offset=#{@page["offset"] + 25}"}
-      >{gettext("Next")}</.dm_link>
-    </nav>
+      <:footer>
+        <nav aria-label={gettext("Agent pages")} class="flex w-full flex-wrap items-center gap-3">
+          <span class="me-auto text-sm text-on-surface-variant">
+            <%= if @page["data"] == [] do %>
+              {gettext("%{total} registered", total: @page["total"])}
+            <% else %>
+              {gettext("%{first}–%{last} of %{total} registered",
+                first: @page["offset"] + 1,
+                last: @page["offset"] + length(@page["data"]),
+                total: @page["total"]
+              )}
+            <% end %>
+          </span>
+          <.dm_link
+            :if={@page["offset"] > 0}
+            patch={~p"/agents?offset=#{max(@page["offset"] - 25, 0)}"}
+          >{gettext("Previous")}</.dm_link>
+          <.dm_link
+            :if={@page["offset"] + 25 < @page["total"]}
+            patch={~p"/agents?offset=#{@page["offset"] + 25}"}
+          >{gettext("Next")}</.dm_link>
+        </nav>
+      </:footer>
+    </SamgitaWeb.RecordGrid.grid>
   </.dm_card>
 </section>

@@ -25,6 +25,14 @@ The web UI uses Duskmoon Web 2.6.0 via `duskmoon_phoenix` on Hex and npm.
 Duskmoon Phoenix, Core CSS and React components share the same Web release.
 DuskmoonBundler has its own release series.
 
+The Agents and GitHub console tables render their links, badges and action
+controls in LiveView. `SamgitaWeb.RecordGrid` enhances that table with the
+DuskMoon React DataGrid. Its hook moves the original cell contents into the grid
+and returns them before each LiveView patch so links, confirmations and clipboard
+hooks keep their owners. Server-paged tables keep their URL pagination and
+search the displayed page. The loaded Codex project and workflow lists use the
+grid's client-side search, sorting and pagination.
+
 ## Ownership and dependencies
 
 ```text

@@ -167,30 +167,32 @@
         {@workflow_error ||
           gettext("Workflow runs could not be refreshed. Use Sync to try again.")}
       </p>
-      <div class="overflow-x-auto">
-        <table class="table w-full">
+      <SamgitaWeb.RecordGrid.grid
+        id="github-workflow-runs-grid"
+        label={gettext("Workflow runs")}
+        empty_message={workflow_empty_message(@workflows)}
+      >
+        <table class="table table-compact table-hover w-full">
           <thead>
             <tr>
-              <th scope="col">#</th>
-              <th scope="col">{gettext("Workflow")}</th>
-              <th scope="col">{gettext("Branch / event")}</th>
-              <th scope="col">{gettext("Status")}</th>
-              <th scope="col">{gettext("Actor")}</th>
-              <th scope="col">{gettext("Updated")}</th>
+              <th scope="col" data-grid-width="80" data-grid-type="number" data-grid-pin>#</th>
+              <th scope="col" data-grid-width="280">{gettext("Workflow")}</th>
+              <th scope="col" data-grid-width="184">{gettext("Branch / event")}</th>
+              <th scope="col" data-grid-width="120">{gettext("Status")}</th>
+              <th scope="col" data-grid-width="140">{gettext("Actor")}</th>
+              <th scope="col" data-grid-width="180" data-grid-type="timestamp">
+                {gettext("Updated")}
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr :if={@workflows.rows == []}>
               <td id="github-workflow-empty" colspan="6" class="text-on-surface-variant">
-                {cond do
-                  @workflows.synced_at -> gettext("No workflow runs.")
-                  @workflows.status == :failed -> gettext("No saved workflow runs.")
-                  true -> gettext("Waiting for the first workflow sync.")
-                end}
+                {workflow_empty_message(@workflows)}
               </td>
             </tr>
             <tr :for={run <- Enum.take(@workflows.rows, 20)} id={"github-workflow-run-#{run.id}"}>
-              <th scope="row" class="font-normal">
+              <th scope="row" class="font-normal" data-grid-value={run.number}>
                 <a
                   href={run.url}
                   target="_blank"
@@ -219,7 +221,7 @@
             </tr>
           </tbody>
         </table>
-      </div>
+      </SamgitaWeb.RecordGrid.grid>
       <p :if={@workflows.synced_at} class="mt-4 text-sm text-on-surface-variant">
         {gettext("Last synced")}
         <time datetime={DateTime.to_iso8601(@workflows.synced_at)}>{readable_time(

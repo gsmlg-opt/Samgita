@@ -182,19 +182,29 @@
                 <p id="codex-projects-loading">{gettext("Loading projects…")}</p>
               <% {:error, message} -> %>
                 <p id="codex-projects-error" role="alert" class="text-error">{message}</p>
-              <% {:ok, []} -> %>
-                <p id="codex-projects-empty">
-                  {gettext("Codex has no projects on this machine yet.")}
-                </p>
               <% {:ok, projects} -> %>
-                <div class="overflow-x-auto">
-                  <.dm_table id="codex-projects-list" data={projects}>
-                    <:col :let={project} label={gettext("Project")}>{project["name"]}</:col>
+                <SamgitaWeb.RecordGrid.grid
+                  id="codex-projects-grid"
+                  label={gettext("Codex projects on this machine")}
+                  empty_message={gettext("Codex has no projects on this machine yet.")}
+                >
+                  <p :if={projects == []} id="codex-projects-empty">
+                    {gettext("Codex has no projects on this machine yet.")}
+                  </p>
+                  <.dm_table
+                    id="codex-projects-list"
+                    data={projects}
+                    compact
+                    aria-label={gettext("Codex projects on this machine")}
+                  >
+                    <:col :let={project} label={gettext("Project")}>
+                      <span data-grid-row-id={project["id"]}>{project["name"]}</span>
+                    </:col>
                     <:col :let={project} label={gettext("Folder")}>
                       <code :for={root <- project["roots"]} class="block break-all text-sm">{root}</code>
                     </:col>
                   </.dm_table>
-                </div>
+                </SamgitaWeb.RecordGrid.grid>
             <% end %>
             <p :if={@project_error} id="codex-project-error" role="alert" class="mt-4 text-error">
               {@project_error}
@@ -616,17 +626,28 @@
           </.dm_card>
           <.dm_card variant="bordered">
             <:title>{gettext("Connection history")}</:title>
-            <p :if={@detail["connections"] == []}>
-              {gettext("No connection records on this page.")}
-            </p>
-            <div class="overflow-x-auto">
-              <.dm_table :if={@detail["connections"] != []} data={@detail["connections"]}>
-                <:col :let={c} label={gettext("Connection")}>{c["id"]}</:col>
+            <SamgitaWeb.RecordGrid.grid
+              id="agent-connections-grid"
+              label={gettext("Agent connection history")}
+              paged={true}
+              empty_message={gettext("No connection records on this page.")}
+            >
+              <p :if={@detail["connections"] == []}>
+                {gettext("No connection records on this page.")}
+              </p>
+              <.dm_table
+                data={@detail["connections"]}
+                compact
+                aria-label={gettext("Agent connection history")}
+              >
+                <:col :let={c} label={gettext("Connection")}>
+                  <span data-grid-row-id={c["id"]}>{c["id"]}</span>
+                </:col>
                 <:col :let={c} label={gettext("Generation")}>{c["generation"]}</:col>
                 <:col :let={c} label={gettext("State")}>{c["state"]}</:col>
                 <:col :let={c} label={gettext("Expires")}>{c["expires_at"]}</:col>
               </.dm_table>
-            </div>
+            </SamgitaWeb.RecordGrid.grid>
           </.dm_card>
           <.dm_card variant="bordered">
             <:title>{gettext("External execution sessions")}</:title>
