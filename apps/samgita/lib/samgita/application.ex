@@ -9,6 +9,8 @@ defmodule Samgita.Application do
       {Phoenix.PubSub, name: Samgita.PubSub},
       Samgita.AgentIngress,
       {Styx, Application.fetch_env!(:samgita, Styx)},
+      {Registry, keys: :unique, name: Samgita.CLIRegistry},
+      {DynamicSupervisor, strategy: :one_for_one, name: Samgita.CLIConnections},
       Samgita.CodexHosts.Runtime
     ]
 

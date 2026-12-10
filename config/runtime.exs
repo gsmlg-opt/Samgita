@@ -1,5 +1,9 @@
 import Config
 
+config :samgita,
+       :cli_providers_enabled,
+       System.get_env("SAMGITA_CLI_PROVIDERS_ENABLED", "true") == "true"
+
 api_keys =
   System.get_env("SAMGITA_API_KEYS", "")
   |> String.split(",", trim: true)

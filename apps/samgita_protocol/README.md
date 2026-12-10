@@ -130,3 +130,11 @@ After receiving a correlated `stream/resume` result, explicitly call `Client.rec
 Defaults bound outstanding requests/uncertain commands (64), incoming requests (64), notification buffer (128), completed response cache (128), stream count (64), per-stream duplicate hashes (128), message bytes (1 MiB) and request waits (30 s). Buffer overflow fails explicitly before advancing position. Consumers must backpressure or disconnect and reconcile; they must not discard state events while staying connected. Older duplicate responses outside cache become unknown; already-processed stream cursors are ignored, while retained unprocessed hashes detect conflicting replay. Core timers advance only when the caller invokes `expire/2`.
 
 All transport configuration is instance-local. The optional WebSocket package authenticates before upgrade and on reconnect, uses WSS outside loopback by default, rejects credential-bearing URLs/redirects, and redacts process status. Existing service/infrastructure access boundaries remain host-owned. No browser account system, platform endpoint, Sigma/Synapsis process, production migration or external repository change is included.
+
+### Interactive CLI hosts
+
+The optional `cli_sessions.v1` binding runs over JSON Lines on a private host
+socket or its SSH proxy. Each request and response names the capability,
+version and correlation ID. The host returns the operations negotiated with
+the individual CLI. Its process generation and cursor identify the snapshot.
+The `priv/cli_sessions/v1` fixtures show both sides of a probe.

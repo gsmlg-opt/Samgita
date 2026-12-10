@@ -1,0 +1,1 @@
+{"v":1,"capability":"cli_sessions.v1","id":"probe-1","result":{"profile":"antigravity","account_version":"personal-v1","protocol_version":1,"capabilities":{"prompt":true,"cancel":true,"recover":true},"verified_policies":[],"login_status":"unknown"}}
