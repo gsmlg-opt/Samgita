@@ -46,6 +46,8 @@ A workspace can select `backplane` by ID. The host resolves each header from its
 
 The three preset names are `antigravity`, `claude-code` and `grok-build`. The executable for Claude is the pinned `claude-agent-acp` adapter. `environment.CLAUDE_CODE_EXECUTABLE` may select its Claude CLI. For Grok choose `"grok_entrypoint": "agent stdio"` or `"grok_entrypoint": "acp"` during configuration, then probe that entrypoint. For agy the host adds `--process-per-session` when the project selects MCP servers. Set `allow_decisions` to false on a preset to cancel native permission requests without offering approval. A project requiring a sandbox or verified policy can only select a host reporting that policy. This host reports an empty verified-policy list.
 
+The host release starts without Erlang distribution. Its private Unix socket is the only service endpoint. Stop or restart it through the service manager.
+
 ## Start the service
 
 For a systemd user service, place the following in `~/.config/systemd/user/samgita-cli-host.service`. On NixOS set PATH to the actual user/system tool locations. Optional credential variables can be supplied via a private environment file owned by the service user.

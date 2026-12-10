@@ -11,7 +11,7 @@ defmodule SamgitaCliHost.MixProject do
       lockfile: "mix.lock",
       config_path: "config/config.exs",
       deps: [{:erlexec, "~> 2.6.8"}],
-      releases: [samgita_cli_host: [include_executables_for: [:unix]]]
+      releases: [samgita_cli_host: [include_executables_for: [:unix], cookie: "nocookie"]]
     ]
   end
 
