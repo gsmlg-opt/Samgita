@@ -105,6 +105,9 @@ jobs:
           cp "_build/prod/samgita-$RELEASE_VERSION.tar.gz" "$ARTIFACT_DIR/"
       - name: Build standalone CLI host release
         working-directory: apps/samgita_cli_host
+        env:
+          # Build exec-port from the locked erlexec sources instead of downloading latest.
+          REBUILD_ERLEXEC: "1"
         run: |
           mix deps.get --only prod
           mix compile --warnings-as-errors
