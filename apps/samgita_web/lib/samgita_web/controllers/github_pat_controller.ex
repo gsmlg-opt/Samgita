@@ -85,10 +85,6 @@ defmodule SamgitaWeb.GitHubPATController do
         :storage_key_unavailable ->
           {503, gettext("Set a stable SECRET_KEY_BASE on the server before saving a PAT.")}
 
-        :unapproved_destination ->
-          {503,
-           gettext("Configure the approved github.com API destination in SAMGITA_GITHUB_HOSTS.")}
-
         :stale ->
           {409, gettext("GitHub settings changed. Reload the page and try again.")}
 

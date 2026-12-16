@@ -348,13 +348,13 @@ defmodule Samgita.GitHub.ClientTest do
              Client.verify(connection, "42", opts())
   end
 
-  test "bounds response bytes and fails closed without exact approved addresses", %{
+  test "bounds response bytes and requires approved addresses for custom hosts", %{
     connection: connection
   } do
     queue([{:ok, %{status: 200, headers: [], body: String.duplicate("a", 2_097_153)}}])
     assert {:error, %Failure{code: :response_too_large}} = Client.verify(connection, "42", opts())
     Application.put_env(:samgita, :github_hosts, %{})
-    assert {:error, %Failure{code: :unapproved_destination}} = HTTP.resolve("github.com")
+    assert {:error, %Failure{code: :unapproved_destination}} = HTTP.resolve("fixture")
 
     Application.put_env(:samgita, :github_hosts, %{
       "fixture" => %{api_url: base(), addresses: [{127, 0, 0, 2}], allow_insecure: true}
@@ -368,12 +368,21 @@ defmodule Samgita.GitHub.ClientTest do
     })
 
     assert {:error, %Failure{code: :unapproved_destination}} = HTTP.resolve("fixture")
+  end
+
+  test "GitHub.com always uses the public HTTPS API regardless of legacy host entries" do
+    Application.delete_env(:samgita, :github_hosts)
+
+    assert {:ok, %{api_url: "https://api.github.com", address: nil} = destination} =
+             HTTP.resolve("github.com")
+
+    assert destination.uri == URI.parse("https://api.github.com")
 
     Application.put_env(:samgita, :github_hosts, %{
       "github.com" => %{api_url: base(), addresses: [{127, 0, 0, 1}], allow_insecure: true}
     })
 
-    assert {:error, %Failure{code: :unapproved_destination}} = HTTP.resolve("github.com")
+    assert {:ok, ^destination} = HTTP.resolve("github.com")
   end
 
   test "issues pagination excludes pull stubs and never follows response URLs", %{

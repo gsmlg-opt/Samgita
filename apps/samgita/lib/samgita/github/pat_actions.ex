@@ -8,7 +8,7 @@ defmodule Samgita.GitHub.PatActions do
   alias Samgita.Workers.GitHubPatActionWorker
 
   @actions [:close_issue, :reopen_issue, :close_pull, :approve_pull, :merge_pull, :rebase_pull]
-  @errors ~w(invalid_action invalid_number invalid_sha stale not_found wrong_kind not_open head_changed merge_blocked validation_failed forbidden invalid_token rate_limited unavailable ambiguous enqueue_failed state_update_failed repository_changed invalid_response unapproved_destination storage_key_unavailable unreadable_token)a
+  @errors ~w(invalid_action invalid_number invalid_sha stale not_found wrong_kind not_open head_changed merge_blocked validation_failed forbidden invalid_token rate_limited unavailable ambiguous enqueue_failed state_update_failed repository_changed invalid_response storage_key_unavailable unreadable_token)a
   @topic "github:actions"
 
   def subscribe, do: Phoenix.PubSub.subscribe(Samgita.PubSub, @topic)

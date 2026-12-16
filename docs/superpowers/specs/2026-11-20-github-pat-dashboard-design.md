@@ -45,7 +45,7 @@ Issues 和 PRs 直接使用同步响应中的标签名称和颜色。已有标�
 ## 数据与凭据
 
 - **连接与选择。** PostgreSQL 保存一条实例级 PAT 连接，含连接 ID、GitHub 账号 ID、登录名、PAT 密文和配置版本。单仓库选择按连接和仓库 ID 唯一，整组织选择按连接和所有者 ID 唯一。目录快照单独存储。Issues 和 PRs 的有效范围取单独选择的仓库与已选组织下当前目录仓库的并集。目录刷新与选择保存分开提交，旧连接或旧任务的返回结果不会覆盖新目录。
-- **访问范围。** 控制台选择与 GitHub App 的 Project 映射各自独立。目录、定时同步和 Workflow Runs 使用 GET。手动写入限于上述 Issue/PR 操作，沿用 `SAMGITA_GITHUB_HOSTS` 中批准的 GitHub API 和目标 IP。每次执行核对连接版本、已选仓库和远端条目。`github_pat_repository_syncs` 与 `github_pat_items` 保存总览和明细共用的快照，`github_pat_workflow_snapshots` 单独保存最近运行和同步状态。[现有 GitHub 集成](../../redesign/github-phase-4.md)
+- **访问范围。** 控制台选择与 GitHub App 的 Project 映射各自独立。目录、定时同步和 Workflow Runs 使用 GET。手动写入限于上述 Issue/PR 操作。控制台统一请求 `https://api.github.com`，由 HTTP 客户端通过 DNS 解析域名并校验 TLS 证书，无需配置 IP 白名单。每次执行核对连接版本、已选仓库和远端条目。`github_pat_repository_syncs` 与 `github_pat_items` 保存总览和明细共用的快照，`github_pat_workflow_snapshots` 单独保存最近运行和同步状态。[现有 GitHub 集成](../../redesign/github-phase-4.md)
 - **直接录入 PAT。** 专用输入控件支持 HTTP 和 HTTPS。两种地址使用相同的浏览器端加密格式，随机数来自 `crypto.getRandomValues`，提交入口只接收短期会话票据和密文。服务端验证账号后，以独立用途从部署的 `SECRET_KEY_BASE` 派生密钥，使用随机 nonce 和 AES-256-GCM 加密，密文绑定连接与 GitHub 账号。数据库在同一事务中保存密文和仓库选择。恢复备份需要原运行时密钥，更换该密钥后可在 Settings 重新录入 PAT。将来接入密钥管理时可以沿用连接和仓库 ID。普通 LiveView 事件会把原始参数交给遥测，现有 A11 验收仍为开放项。[PAT 加密](../../../apps/samgita/lib/samgita/github/pat_cipher.ex) · [凭据输入边界](../../codex-app-server/a11-ingress-boundary.md)
 
 ## 功能验收场景

@@ -7,7 +7,7 @@ defmodule Samgita.GitHub.PatWorkflowRuns do
   alias Samgita.Workers.GitHubPatWorkflowWorker
 
   @active ~w(requested queued pending in_progress waiting)
-  @errors ~w(unavailable invalid_response repository_changed forbidden not_found invalid_token rate_limited refresh_interrupted unapproved_destination storage_key_unavailable unreadable_token rate_limit_recovery_required)a
+  @errors ~w(unavailable invalid_response repository_changed forbidden not_found invalid_token rate_limited refresh_interrupted storage_key_unavailable unreadable_token rate_limit_recovery_required)a
 
   def read(connection, repository_id) do
     producer = PatCatalog.producer()
@@ -216,7 +216,9 @@ defmodule Samgita.GitHub.PatWorkflowRuns do
   defp view(nil, _repo, _producer), do: empty()
 
   defp view(snapshot, repo, producer) do
-    error = Enum.find(@errors, &(Atom.to_string(&1) == snapshot.error_code))
+    error =
+      if snapshot.error_code,
+        do: Enum.find(@errors, :unavailable, &(Atom.to_string(&1) == snapshot.error_code))
 
     {status, error} =
       cond do

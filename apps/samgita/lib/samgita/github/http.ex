@@ -1,22 +1,25 @@
 defmodule Samgita.GitHub.HTTP do
   @moduledoc """
-  Bounded, nonredirecting HTTP with approved DNS answers and a pinned Fetch socket.
-
-  `:github_hosts` maps registered host names to `%{api_url: base, addresses: [ip]}`.
-  GitHub.com always uses `https://api.github.com`; even that default needs operator
-  supplied pins and fails closed without them. Enterprise bases may include `/api/v3`.
+  Bounded, nonredirecting HTTP. GitHub.com uses its fixed HTTPS API origin and
+  Fetch's normal DNS resolution. Only custom GitHub App hosts use `:github_hosts`
+  with approved addresses and an API base that may include `/api/v3`.
   Plain HTTP requires `allow_insecure: true` and exclusively loopback addresses.
   The original hostname remains the HTTP Host and TLS SNI/verification name.
   """
   alias Samgita.GitHub.Failure
+  @api_url "https://api.github.com"
+  @github_com %{api_url: @api_url, uri: URI.parse(@api_url), address: nil}
   @max_bytes 2_097_152
   @timeout 10_000
   @cleanup_timeout 1_000
 
+  def github_com, do: @github_com
+
+  def resolve("github.com"), do: {:ok, github_com()}
+
   def resolve(host) when is_binary(host) do
     with %{api_url: base, addresses: approved} = approval <-
            Application.get_env(:samgita, :github_hosts, %{})[host],
-         true <- host != "github.com" || base == "https://api.github.com",
          true <- is_list(approved) && approved != [] && Enum.all?(approved, &valid_ip?/1),
          {:ok, uri} <- base_uri(base),
          {:ok, addresses} <- addresses(uri.host),

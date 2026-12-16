@@ -69,35 +69,26 @@ defmodule Samgita.GitHub.PatActionClient do
   defp already_done?(_), do: false
 
   defp write(token, prepared, opts) do
-    destination =
-      case Keyword.fetch(opts, :destination) do
-        {:ok, destination} -> {:ok, destination}
-        :error -> HTTP.resolve("github.com")
-      end
+    destination = Keyword.get(opts, :destination, HTTP.github_com())
+    transport = Keyword.get(opts, :http, HTTP)
 
-    with {:ok, destination} <- destination do
-      transport = Keyword.get(opts, :http, HTTP)
+    headers = [
+      {"accept", "application/vnd.github+json"},
+      {"content-type", "application/json"},
+      {"x-github-api-version", "2022-11-28"},
+      {"authorization", "Bearer " <> token},
+      {"user-agent", "Samgita-GitHub"}
+    ]
 
-      headers = [
-        {"accept", "application/vnd.github+json"},
-        {"content-type", "application/json"},
-        {"x-github-api-version", "2022-11-28"},
-        {"authorization", "Bearer " <> token},
-        {"user-agent", "Samgita-GitHub"}
-      ]
-
-      transport.pat_action(
-        prepared.action,
-        prepared.repository,
-        prepared.number,
-        headers,
-        Jason.encode!(payload(prepared)),
-        destination: destination
-      )
-      |> response(prepared, opts)
-    else
-      _ -> {:error, :unapproved_destination}
-    end
+    transport.pat_action(
+      prepared.action,
+      prepared.repository,
+      prepared.number,
+      headers,
+      Jason.encode!(payload(prepared)),
+      destination: destination
+    )
+    |> response(prepared, opts)
   rescue
     _ -> {:error, :ambiguous}
   catch

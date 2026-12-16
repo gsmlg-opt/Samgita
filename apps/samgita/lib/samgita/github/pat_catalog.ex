@@ -8,7 +8,7 @@ defmodule Samgita.GitHub.PatCatalog do
   alias Samgita.Workers.GitHubPatCatalogWorker
 
   @active_states ~w(available scheduled executing retryable suspended)
-  @errors ~w(unavailable invalid_response invalid_pagination catalog_too_large invalid_token forbidden not_found unapproved_destination storage_key_unavailable unreadable_token rate_limit_recovery_required refresh_interrupted)a
+  @errors ~w(unavailable invalid_response invalid_pagination catalog_too_large invalid_token forbidden not_found storage_key_unavailable unreadable_token rate_limit_recovery_required refresh_interrupted)a
 
   def producer do
     Styx.check_queue(queue: :hub_github)

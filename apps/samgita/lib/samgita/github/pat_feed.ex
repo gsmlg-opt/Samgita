@@ -117,7 +117,7 @@ defmodule Samgita.GitHub.PatFeed do
         {:cooldown, %{cursor | retry_at: retry_at}, retry_at}
 
       {:error, reason} = error
-      when reason in [:invalid_token, :rate_limit_recovery_required, :unapproved_destination] ->
+      when reason in [:invalid_token, :rate_limit_recovery_required] ->
         error
 
       {:error, reason} ->

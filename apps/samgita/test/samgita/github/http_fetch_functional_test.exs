@@ -2,6 +2,21 @@ defmodule Samgita.GitHub.HTTPFetchFunctionalTest do
   use ExUnit.Case, async: true
   alias Samgita.GitHub.HTTP
 
+  test "Fetch resolves the API hostname when no address is supplied" do
+    {url, destination, server} =
+      server(fn socket ->
+        :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nOK")
+      end)
+
+    url = String.replace(url, "127.0.0.1", "localhost")
+    destination = %{destination | uri: %{destination.uri | host: "localhost"}, address: nil}
+
+    assert {:ok, %{status: 200, body: "OK"}} =
+             HTTP.request(:get, url, [], nil, destination: destination)
+
+    assert :ok = Task.await(server)
+  end
+
   test "streamed response preserves status, duplicate headers and complete body" do
     {url, destination, server} =
       server(fn socket ->

@@ -40,10 +40,11 @@ if encoded = System.get_env("SAMGITA_CODEX_HOST_SECRETS") do
   end
 end
 
+# Only custom GitHub App hosts need an operator-supplied destination.
 if encoded = System.get_env("SAMGITA_GITHUB_HOSTS") do
   with {:ok, values} when is_map(values) <- Jason.decode(encoded) do
     hosts =
-      Map.new(values, fn {host, value} ->
+      Map.new(Map.delete(values, "github.com"), fn {host, value} ->
         with %{"api_url" => api_url, "addresses" => addresses} <- value,
              true <- is_binary(api_url) && is_list(addresses) && addresses != [] do
           pins =

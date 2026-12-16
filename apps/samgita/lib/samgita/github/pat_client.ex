@@ -224,8 +224,8 @@ defmodule Samgita.GitHub.PatClient do
 
   @doc false
   def get(token, path, params, opts) do
-    with true <- valid_token?(token),
-         {:ok, destination} <- destination(opts) do
+    if valid_token?(token) do
+      destination = destination(opts)
       http = Keyword.get(opts, :http, HTTP)
       suffix = if params == [], do: "", else: "?" <> URI.encode_query(params)
 
@@ -251,9 +251,7 @@ defmodule Samgita.GitHub.PatClient do
           {:error, :unavailable}
       end
     else
-      false -> {:error, :invalid_token}
-      {:error, %Failure{code: :unapproved_destination}} -> {:error, :unapproved_destination}
-      {:error, _} -> {:error, :unavailable}
+      {:error, :invalid_token}
     end
   rescue
     _ -> {:error, :unavailable}
@@ -287,12 +285,7 @@ defmodule Samgita.GitHub.PatClient do
   defp response({:error, %Failure{class: :retryable}}, _now), do: {:error, :unavailable}
   defp response({:error, %Failure{code: code}}, _now), do: {:error, code}
 
-  defp destination(opts) do
-    case Keyword.fetch(opts, :destination) do
-      {:ok, destination} -> {:ok, destination}
-      :error -> HTTP.resolve("github.com")
-    end
-  end
+  defp destination(opts), do: Keyword.get(opts, :destination, HTTP.github_com())
 
   defp next_page(headers, path, current, opts) do
     link =
@@ -306,10 +299,11 @@ defmodule Samgita.GitHub.PatClient do
   end
 
   defp validate_next(next, path, current, opts) do
-    with {:ok, destination} <- destination(opts),
-         expected = URI.parse(destination.api_url <> path),
-         actual = URI.parse(next),
-         true <- %{actual | query: nil, path: expected.path} == %{expected | query: nil},
+    destination = destination(opts)
+    expected = URI.parse(destination.api_url <> path)
+    actual = URI.parse(next)
+
+    with true <- %{actual | query: nil, path: expected.path} == %{expected | query: nil},
          true <- actual.path in pagination_paths(expected.path, destination, opts),
          params = URI.decode_query(actual.query || ""),
          {number, ""} <- Integer.parse(params["page"] || ""),

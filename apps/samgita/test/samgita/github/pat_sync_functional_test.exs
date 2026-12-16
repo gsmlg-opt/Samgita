@@ -316,6 +316,9 @@ defmodule Samgita.GitHub.PatSyncFunctionalTest do
              PatWorkflowRuns.read(row, 41)
 
     assert {rows, time} == {previous.rows, previous.synced_at}
+    Repo.update!(change(workflow_snapshot(row), error_code: "unapproved_destination"))
+    assert %{status: :failed, error: :unavailable, rows: ^rows} = PatWorkflowRuns.read(row, 41)
+
     assert :ok = PatWorkflowRuns.request(row, 41, :manual)
     Process.put(:workflow_reply, fn repo -> {:ok, %{repository: repo, runs: []}} end)
     assert :ok = GitHubPatWorkflowWorker.perform(workflow_job(row))

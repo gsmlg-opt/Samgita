@@ -59,7 +59,13 @@ source, commands, API requests, shell history, fixtures, notes or logs. A key va
 is an RSA private-key PEM; the webhook value is the separately configured HMAC
 secret. No real credentials are needed for local verification.
 
-`SAMGITA_GITHUB_HOSTS` supplies exact approved API bases and destination IP pins:
+The GitHub.com PAT console and GitHub App always use `https://api.github.com`.
+The HTTP client resolves the hostname through DNS and verifies the TLS certificate.
+No IP list is required or consulted for GitHub.com. Existing `github.com` entries
+are ignored. Remove them after all running instances have been upgraded.
+
+For custom GitHub App hosts only, `SAMGITA_GITHUB_HOSTS` supplies exact API
+bases and destination IP pins. An example for GitHub Enterprise Server follows.
 
 ```json
 {
@@ -70,9 +76,8 @@ secret. No real credentials are needed for local verification.
 }
 ```
 
-This is illustrative metadata, not a reachable installation. `github.com` requires
-`https://api.github.com` and operator-approved current pins too. All resolved IPv4
-and IPv6 addresses must be approved. The connection dials a pinned address while
+For these custom hosts, all resolved IPv4 and IPv6 addresses must be approved.
+The connection dials a pinned address while
 retaining the original hostname for HTTP Host, TLS SNI and certificate validation.
 Redirects are rejected. Plain HTTP is allowed only for explicitly approved
 loopback fixtures with `allow_insecure: true`. DNS/pin drift fails closed; updating

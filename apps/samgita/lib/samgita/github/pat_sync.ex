@@ -8,7 +8,7 @@ defmodule Samgita.GitHub.PatSync do
   alias Samgita.Workers.{GitHubPatRepositorySyncWorker, GitHubPatSyncWorker}
 
   @active_states ~w(available scheduled executing retryable suspended)
-  @errors ~w(unavailable invalid_response invalid_pagination repository_changed invalid_token forbidden not_found unapproved_destination storage_key_unavailable unreadable_token rate_limit_recovery_required)a
+  @errors ~w(unavailable invalid_response invalid_pagination repository_changed invalid_token forbidden not_found storage_key_unavailable unreadable_token rate_limit_recovery_required)a
 
   def request, do: request_mode("open")
   def request_missing, do: request_mode("missing")

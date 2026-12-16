@@ -65,7 +65,9 @@ defmodule Samgita.GitHub.PatActionsFunctionalTest do
       {:ok, %{status: 200, headers: [], body: Jason.encode!(raw)}}
     end
 
-    def pat_action(action, repository, number, _headers, body, _opts) do
+    def pat_action(action, repository, number, _headers, body,
+          destination: %{api_url: "https://api.github.com", address: nil}
+        ) do
       Process.put(:action_http_write, {action, repository, number, Jason.decode!(body)})
 
       case Process.get(:action_http_response) do
@@ -649,7 +651,6 @@ defmodule Samgita.GitHub.PatActionsFunctionalTest do
   defp opts,
     do: [
       http: FixtureHTTP,
-      destination: %{api_url: "https://api.github.com", uri: URI.parse("https://api.github.com")},
       now: 1_800_000_000
     ]
 end

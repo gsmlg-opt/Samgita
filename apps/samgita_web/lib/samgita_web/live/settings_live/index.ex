@@ -428,12 +428,6 @@ defmodule SamgitaWeb.SettingsLive.Index do
   defp error_message(:storage_key_unavailable),
     do: gettext("Configure a stable SECRET_KEY_BASE on the server, then replace the PAT.")
 
-  defp error_message(:unapproved_destination),
-    do:
-      gettext(
-        "Ask the operator to configure SAMGITA_GITHUB_HOSTS with approved GitHub API addresses, then refresh."
-      )
-
   defp error_message(:disconnected), do: gettext("Connect GitHub to choose repositories.")
 
   defp error_message(:refresh_interrupted),

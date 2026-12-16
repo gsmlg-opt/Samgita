@@ -209,9 +209,6 @@ defmodule SamgitaWeb.GitHubLive.Index do
        when reason in [:invalid_token, :unreadable_token, "invalid_token", "unreadable_token"],
        do: gettext("Replace the PAT in Settings to reconnect GitHub.")
 
-  defp error_message(reason) when reason in [:unapproved_destination, "unapproved_destination"],
-    do: gettext("Ask the operator to configure approved GitHub API addresses, then sync again.")
-
   defp error_message({:rate_limited, until}),
     do:
       gettext("GitHub requests are paused until %{time}.",
