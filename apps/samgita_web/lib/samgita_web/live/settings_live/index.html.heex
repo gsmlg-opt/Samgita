@@ -42,7 +42,18 @@
         module={SamgitaWeb.ProviderLive.Hosts}
         id="provider-hosts"
       />
+      <.live_component
+        :if={@section == "proxies"}
+        module={SamgitaWeb.SettingsLive.Proxies}
+        id="outbound-proxies"
+        mode={:manage}
+      />
       <div :if={@section == "github"} id="section-github" class="space-y-6">
+        <.live_component
+          module={SamgitaWeb.SettingsLive.Proxies}
+          id="github-proxy"
+          mode={:github}
+        />
         <.dm_card id="github-connection" variant="bordered">
           <:title>{gettext("GitHub")}</:title>
           <div :if={@connection} class="mb-6 flex flex-wrap items-center justify-between gap-3">

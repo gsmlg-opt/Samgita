@@ -285,7 +285,7 @@ defmodule Samgita.GitHub.PatClient do
   defp response({:error, %Failure{class: :retryable}}, _now), do: {:error, :unavailable}
   defp response({:error, %Failure{code: code}}, _now), do: {:error, code}
 
-  defp destination(opts), do: Keyword.get(opts, :destination, HTTP.github_com())
+  defp destination(opts), do: Keyword.get(opts, :destination, HTTP.pat_destination())
 
   defp next_page(headers, path, current, opts) do
     link =

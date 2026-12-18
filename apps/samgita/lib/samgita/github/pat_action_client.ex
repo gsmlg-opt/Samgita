@@ -69,7 +69,7 @@ defmodule Samgita.GitHub.PatActionClient do
   defp already_done?(_), do: false
 
   defp write(token, prepared, opts) do
-    destination = Keyword.get(opts, :destination, HTTP.github_com())
+    destination = Keyword.get(opts, :destination, HTTP.pat_destination())
     transport = Keyword.get(opts, :http, HTTP)
 
     headers = [

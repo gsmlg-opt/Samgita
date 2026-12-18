@@ -66,7 +66,11 @@ defmodule Samgita.GitHub.PatActionsFunctionalTest do
     end
 
     def pat_action(action, repository, number, _headers, body,
-          destination: %{api_url: "https://api.github.com", address: nil}
+          destination: %{
+            api_url: "https://api.github.com",
+            address: nil,
+            proxy_scope: :github_pat
+          }
         ) do
       Process.put(:action_http_write, {action, repository, number, Jason.decode!(body)})
 

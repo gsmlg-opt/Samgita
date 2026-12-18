@@ -60,9 +60,18 @@ is an RSA private-key PEM; the webhook value is the separately configured HMAC
 secret. No real credentials are needed for local verification.
 
 The GitHub.com PAT console and GitHub App always use `https://api.github.com`.
-The HTTP client resolves the hostname through DNS and verifies the TLS certificate.
+Direct connections use DNS. The HTTP client verifies the TLS certificate for the API host.
 No IP list is required or consulted for GitHub.com. Existing `github.com` entries
 are ignored. Remove them after all running instances have been upgraded.
+
+The PAT console defaults to **Direct**. Add a named HTTP or HTTPS proxy under
+**Settings → Proxies**, then select it under **Settings → GitHub** and save before
+connecting. Supply the proxy host and port separately. Proxy credentials are not
+supported. The selection applies to the whole console, including initial account
+lookup, background sync and manual actions. Each request uses the current selection
+without consulting proxy environment variables or falling back to direct access.
+Switch to Direct or another proxy before deleting the selected proxy. The GitHub
+App uses its own route and does not inherit the console selection.
 
 For custom GitHub App hosts only, `SAMGITA_GITHUB_HOSTS` supplies exact API
 bases and destination IP pins. An example for GitHub Enterprise Server follows.

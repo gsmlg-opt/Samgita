@@ -1,7 +1,8 @@
 defmodule Samgita.GitHub.HTTP do
   @moduledoc """
-  Bounded, nonredirecting HTTP. GitHub.com uses its fixed HTTPS API origin and
-  Fetch's normal DNS resolution. Only custom GitHub App hosts use `:github_hosts`
+  Bounded, nonredirecting HTTP. GitHub.com uses its fixed HTTPS API origin.
+  Only the PAT console uses the operator's selected proxy, resolved when sending
+  each request. Only custom GitHub App hosts use `:github_hosts`
   with approved addresses and an API base that may include `/api/v3`.
   Plain HTTP requires `allow_insecure: true` and exclusively loopback addresses.
   The original hostname remains the HTTP Host and TLS SNI/verification name.
@@ -18,6 +19,8 @@ defmodule Samgita.GitHub.HTTP do
   def request_timeout, do: @timeout
 
   def github_com, do: @github_com
+
+  def pat_destination, do: Map.put(@github_com, :proxy_scope, :github_pat)
 
   def resolve("github.com"), do: {:ok, github_com()}
 
@@ -122,7 +125,18 @@ defmodule Samgita.GitHub.HTTP do
     _, _ -> {:error, :transport_unavailable}
   end
 
+  defp proxy_for(%{proxy_scope: :github_pat}) do
+    case Samgita.Proxies.github_proxy() do
+      nil -> nil
+      proxy -> {proxy.scheme, proxy.host, proxy.port, [timeout: @connect_timeout]}
+    end
+  end
+
+  defp proxy_for(_destination), do: nil
+
   defp fetch(method, url, headers, body, destination) do
+    proxy = proxy_for(destination)
+
     # Reserve the final second for the request's explicit cleanup barrier. Killing
     # a caller task alone does not establish that Fetch's socket owner has stopped.
     deadline = System.monotonic_time(:millisecond) + @timeout - @cleanup_timeout
@@ -132,6 +146,7 @@ defmodule Samgita.GitHub.HTTP do
         method: method,
         headers: headers,
         body: body,
+        proxy: proxy,
         connect_address: destination.address,
         connect_timeout: @connect_timeout,
         timeout: remaining(deadline),

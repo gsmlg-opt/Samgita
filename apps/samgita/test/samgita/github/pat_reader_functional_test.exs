@@ -4,7 +4,7 @@ defmodule Samgita.GitHub.PatReaderFunctionalTest do
 
   defmodule FixtureHTTP do
     def request(:get, "https://api.github.com/" <> _ = url, _headers, nil,
-          destination: %{address: nil}
+          destination: %{address: nil, proxy_scope: :github_pat}
         ) do
       uri = URI.parse(url)
       params = URI.decode_query(uri.query || "")
