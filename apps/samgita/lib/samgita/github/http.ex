@@ -10,8 +10,12 @@ defmodule Samgita.GitHub.HTTP do
   @api_url "https://api.github.com"
   @github_com %{api_url: @api_url, uri: URI.parse(@api_url), address: nil}
   @max_bytes 2_097_152
-  @timeout 10_000
+  @connect_timeout 10_000
+  @timeout 20_000
   @cleanup_timeout 1_000
+
+  @doc false
+  def request_timeout, do: @timeout
 
   def github_com, do: @github_com
 
@@ -129,7 +133,7 @@ defmodule Samgita.GitHub.HTTP do
         headers: headers,
         body: body,
         connect_address: destination.address,
-        connect_timeout: 3_000,
+        connect_timeout: @connect_timeout,
         timeout: remaining(deadline),
         http_version: :http1,
         http1_reuse: false,

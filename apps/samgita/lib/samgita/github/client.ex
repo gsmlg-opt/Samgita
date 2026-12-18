@@ -215,7 +215,12 @@ defmodule Samgita.GitHub.Client do
     http = Keyword.get(opts, :http, HTTP)
     body = if body, do: Jason.encode!(body), else: nil
     url = context.destination.api_url <> path
-    transport_opts = [destination: context.destination, timeout: 10_000, max_bytes: @max_bytes]
+
+    transport_opts = [
+      destination: context.destination,
+      timeout: HTTP.request_timeout(),
+      max_bytes: @max_bytes
+    ]
 
     case http.request(method, url, headers, body, transport_opts) do
       {:ok, %{status: status, headers: headers, body: body}}
