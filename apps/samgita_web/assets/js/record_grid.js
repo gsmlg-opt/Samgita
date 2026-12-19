@@ -1,7 +1,7 @@
-import { createElement, useLayoutEffect, useRef } from "react"
+import { createElement, useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
-import { DataGrid } from "@duskmoon-dev/components/data-grid"
+import { DataGrid, useDataGridModel } from "@duskmoon-dev/components/data-grid"
 
 function moveContents(from, to) {
   while (from.firstChild) {
@@ -42,6 +42,65 @@ function searchableText(cell) {
 }
 
 const rowId = row => row.id
+
+function ServerGrid({ hook, ...props }) {
+  const { page, pageSize, pageSizes, rowCount } = hook.el.dataset
+  const [search, setSearch] = useState({ keyword: "", filters: [] })
+  const [status, setStatus] = useState("ready")
+  const query = { ...search, sorting: [], pageIndex: Number(page) - 1, pageSize: Number(pageSize) }
+  const offset = query.pageIndex * query.pageSize
+  const range = props.rows.length ? [offset + 1, offset + props.rows.length] : [0, 0]
+
+  // Server mode delegates filtering too. Keep "Search this page" local to the
+  // loaded rows and let LiveView supply the page boundaries and overall count.
+  const filtered = useDataGridModel({
+    columns: props.columns,
+    rows: props.rows,
+    getRowId: rowId,
+    mode: "client",
+    pagination: false,
+    state: { query, view: { ...props.defaultView, columns: [] }, selection: { rowIds: [] } },
+  })
+
+  async function request(event, params) {
+    setStatus("loading")
+    try {
+      await hook.pushEvent(event, { id: props.gridId, ...params })
+      setStatus("ready")
+    } catch {
+      setStatus("error")
+    }
+  }
+
+  function changeQuery(next) {
+    if (next.keyword !== query.keyword || next.filters !== query.filters) {
+      setSearch({ keyword: next.keyword, filters: next.filters })
+      return
+    }
+    request("record_grid.page", {
+      page: next.pageIndex + 1,
+      page_size: next.pageSize,
+    })
+  }
+
+  const refresh = () => request("record_grid.refresh")
+
+  return createElement(DataGrid, {
+    ...props,
+    mode: "server",
+    query,
+    rows: filtered.rows.map(row => row.original),
+    rowCount: Number(rowCount),
+    showTotal: total => props.showTotal(total, range),
+    pagination: true,
+    pageSizes: pageSizes ? JSON.parse(pageSizes) : props.pageSizes,
+    onQueryChange: changeQuery,
+    onRefresh: refresh,
+    onRetry: refresh,
+    loading: status === "loading",
+    error: status === "error" ? hook.el.dataset.loadError : undefined,
+  })
+}
 
 function cellValue(cell, type) {
   if (type === "number") {
@@ -86,6 +145,7 @@ function renderGrid(hook) {
       filter: actions ? undefined : { control: valueType },
       sort: paged || actions ? undefined : {},
       width,
+      minWidth: Number(header.dataset.gridMinWidth) || undefined,
       pin: index === 0 && pinned && identityWidth <= 160 && el.clientWidth >= identityWidth * 2 ? "left" : null,
       hideable: !actions,
       align: header.classList.contains("text-right") ? "right" : "left",
@@ -105,7 +165,9 @@ function renderGrid(hook) {
   const active = document.activeElement
   const focus = source.contains(active) ? active : hook.focus
   const search = el.dataset.searchLabel
-  flushSync(() => root.render(createElement(DataGrid, {
+  const serverPaged = el.hasAttribute("data-page")
+  flushSync(() => root.render(createElement(serverPaged ? ServerGrid : DataGrid, {
+    ...(serverPaged && { hook }),
     key: JSON.stringify(columns.map(column => column.label)),
     gridId: el.id,
     role: "region",

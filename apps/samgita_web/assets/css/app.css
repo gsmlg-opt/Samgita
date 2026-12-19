@@ -37,7 +37,7 @@
 .record-grid[data-paged="true"] .data-grid-viewport {
   max-block-size: min(64dvh, 40rem);
 }
-.record-grid:has(> .record-grid-footer) [data-grid-display] > .data-grid {
+.record-grid:not([data-page]):has(> .record-grid-footer) [data-grid-display] > .data-grid {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
@@ -46,6 +46,33 @@
   border: 1px solid var(--color-outline-variant);
   border-block-start: 0;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.record-grid[data-page] [data-grid-display]:not([hidden]) + .record-grid-footer {
+  display: none;
+}
+.record-grid[data-page] .data-grid {
+  display: flex;
+  flex-direction: column;
+  /* Reserve the card title, spacing and page padding below the sticky app bar. */
+  max-block-size: max(18rem, 100dvh - var(--appbar-size, 0px) - 6rem);
+  overflow: clip;
+}
+.record-grid[data-page] .data-grid > :not(.data-grid-viewport) {
+  flex-shrink: 0;
+}
+.record-grid[data-page] .data-grid > .data-grid-pagination {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  background: var(--color-surface);
+}
+@media (max-width: 40rem) {
+  .record-grid[data-page] .data-grid-pagination,
+  .record-grid[data-page] .data-grid-pagination .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-block: 0.25rem;
+  }
 }
 
 /* Typography — project font strategy */

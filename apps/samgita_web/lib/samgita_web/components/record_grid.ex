@@ -1,10 +1,14 @@
 defmodule SamgitaWeb.RecordGrid do
-  @moduledoc "Enhances a LiveView table with the DuskMoon DataGrid and retains its server pager."
+  @moduledoc "Enhances a LiveView table with DuskMoon DataGrid, optionally paging through LiveView."
   use SamgitaWeb, :html
 
   attr :id, :string, required: true
   attr :label, :string, required: true
   attr :paged, :boolean, default: false
+  attr :page, :integer, default: nil
+  attr :page_size, :integer, default: nil
+  attr :page_sizes, :list, default: nil
+  attr :row_count, :integer, default: nil
   attr :empty_message, :string, required: true
   slot :inner_block, required: true
   slot :footer
@@ -17,6 +21,11 @@ defmodule SamgitaWeb.RecordGrid do
       class="record-grid min-w-0 max-w-full"
       data-label={@label}
       data-paged={to_string(@paged)}
+      data-page={@page}
+      data-page-size={@page_size}
+      data-page-sizes={@page_sizes && Jason.encode!(@page_sizes)}
+      data-row-count={@row_count}
+      data-load-error={@page && gettext("Could not load this page.")}
       data-search-label={if @paged, do: gettext("Search this page"), else: gettext("Search")}
       data-empty-message={@empty_message}
     >
