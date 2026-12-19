@@ -23,7 +23,8 @@ defmodule Samgita.GitHub.PatDashboard do
            result =
              case tab do
                :overview ->
-                 overview(repositories, syncs, items, page)
+                 page_size = Map.get(filters, :page_size, @page_size)
+                 overview(repositories, syncs, items, page, page_size)
 
                type when type in [:issues, :pulls] ->
                  list(repositories, items, type, page)
@@ -38,7 +39,7 @@ defmodule Samgita.GitHub.PatDashboard do
         data
 
       {:error, reason} when reason in [:disconnected, :stale] ->
-        %{rows: [], page: 1, pages: 1, pending_count: 0, failed_count: 0}
+        %{rows: [], page: 1, pages: 1, total: 0, pending_count: 0, failed_count: 0}
     end
   end
 
@@ -95,9 +96,10 @@ defmodule Samgita.GitHub.PatDashboard do
           i.repository_id in ^ready and i.state == "open"
   end
 
-  defp overview(repositories, syncs, items, requested) do
-    {page, pages, offset} = pagination(length(repositories), requested)
-    visible = Enum.slice(repositories, offset, @page_size)
+  defp overview(repositories, syncs, items, requested, page_size) do
+    total = length(repositories)
+    {page, pages, offset} = pagination(total, requested, page_size)
+    visible = Enum.slice(repositories, offset, page_size)
     ids = Enum.map(visible, & &1.id)
 
     counts =
@@ -123,7 +125,7 @@ defmodule Samgita.GitHub.PatDashboard do
         }
       end
 
-    %{rows: rows, page: page, pages: pages}
+    %{rows: rows, page: page, pages: pages, total: total}
   end
 
   defp list(repositories, items, tab, requested) do
@@ -164,9 +166,9 @@ defmodule Samgita.GitHub.PatDashboard do
     %{rows: rows, page: page, pages: pages, total: total}
   end
 
-  defp pagination(total, requested) do
-    pages = max(div(total + @page_size - 1, @page_size), 1)
+  defp pagination(total, requested, page_size \\ @page_size) do
+    pages = max(div(total + page_size - 1, page_size), 1)
     page = requested |> max(1) |> min(pages)
-    {page, pages, (page - 1) * @page_size}
+    {page, pages, (page - 1) * page_size}
   end
 end

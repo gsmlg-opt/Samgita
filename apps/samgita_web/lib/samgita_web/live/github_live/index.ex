@@ -4,6 +4,8 @@ defmodule SamgitaWeb.GitHubLive.Index do
   alias Samgita.GitHub.{Console, PatActions, PatDashboard, PatSync}
   alias SamgitaWeb.GitHubLive.{ItemActions, ItemTable}
 
+  @overview_page_sizes [10, 20, 50]
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
@@ -21,6 +23,8 @@ defmodule SamgitaWeb.GitHubLive.Index do
        rows: [],
        page: 1,
        pages: 1,
+       total: 0,
+       overview_page_sizes: @overview_page_sizes,
        pending_count: 0,
        failed_count: 0,
        sync_status: nil,
@@ -45,9 +49,29 @@ defmodule SamgitaWeb.GitHubLive.Index do
     params =
       if params["_target"] == ["owner"], do: Map.put(params, "repository", ""), else: params
 
-    filters = parse_filters(params, socket.assigns.settings)
+    filters = parse_filters(params, socket.assigns.settings, socket.assigns.filters.page_size)
     {:noreply, push_patch(socket, to: github_path(socket.assigns.tab, filters))}
   end
+
+  def handle_event(
+        "record_grid.page",
+        %{"id" => "github-overview-grid", "page" => page, "page_size" => size},
+        socket
+      )
+      when socket.assigns.tab == :overview and is_integer(page) and page > 0 and
+             size in @overview_page_sizes do
+    filters = %{socket.assigns.filters | page_size: size}
+    {:noreply, push_patch(socket, to: github_path(:overview, filters, page))}
+  end
+
+  def handle_event("record_grid.refresh", %{"id" => "github-overview-grid"}, socket)
+      when socket.assigns.tab == :overview do
+    {:noreply, refresh_dashboard(socket)}
+  end
+
+  def handle_event(event, _params, socket)
+      when event in ["record_grid.page", "record_grid.refresh"],
+      do: {:noreply, socket}
 
   def handle_event("repository_action", params, socket) do
     %{rows: rows, tab: tab, settings: settings} = socket.assigns
@@ -75,9 +99,7 @@ defmodule SamgitaWeb.GitHubLive.Index do
   @impl true
   def handle_info(message, socket)
       when message in [:github_console_changed, :github_catalog_changed, :github_feed_changed] do
-    socket = load_settings(socket)
-    filters = normalize_filters(socket.assigns.filters, socket.assigns.settings)
-    {:noreply, socket |> assign(filters: filters) |> load_dashboard(socket.assigns.page)}
+    {:noreply, refresh_dashboard(socket)}
   end
 
   def handle_info({:github_pat_action, _, _, _, _, _} = message, socket) do
@@ -108,6 +130,12 @@ defmodule SamgitaWeb.GitHubLive.Index do
     end)
   end
 
+  defp refresh_dashboard(socket) do
+    socket = load_settings(socket)
+    filters = normalize_filters(socket.assigns.filters, socket.assigns.settings)
+    socket |> assign(filters: filters) |> load_dashboard(socket.assigns.page)
+  end
+
   defp load_dashboard(socket, page) do
     result =
       PatDashboard.read(socket.assigns.settings, socket.assigns.tab, socket.assigns.filters, page)
@@ -116,17 +144,22 @@ defmodule SamgitaWeb.GitHubLive.Index do
       rows: result.rows,
       page: result.page,
       pages: result.pages,
+      total: result.total,
       pending_count: Map.get(result, :pending_count, 0),
       failed_count: Map.get(result, :failed_count, 0)
     )
   end
 
-  defp default_filters, do: %{owner_id: nil, repository_id: nil}
+  defp default_filters,
+    do: %{owner_id: nil, repository_id: nil, page_size: hd(@overview_page_sizes)}
 
-  defp parse_filters(params, settings) do
+  defp parse_filters(params, settings, default_size \\ hd(@overview_page_sizes)) do
+    size = positive_id(params["page_size"])
+
     %{
       owner_id: positive_id(params["owner"]),
-      repository_id: positive_id(params["repository"])
+      repository_id: positive_id(params["repository"]),
+      page_size: if(size in @overview_page_sizes, do: size, else: default_size)
     }
     |> normalize_filters(settings)
   end
@@ -159,7 +192,8 @@ defmodule SamgitaWeb.GitHubLive.Index do
       [
         owner: filters.owner_id,
         repository: filters.repository_id,
-        page: page
+        page: page,
+        page_size: if(tab == :overview, do: filters.page_size)
       ]
       |> Enum.reject(fn {_key, value} -> is_nil(value) end)
 

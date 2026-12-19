@@ -378,7 +378,7 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     seed_connection([101, 201, 202, 301])
     :ok = Console.save_selection(Console.version(), [101, 201, 202, 301], [33])
     jobs_before = Repo.aggregate(Styx.Job, :count)
-    {:ok, view, _html} = live(conn, ~p"/github")
+    {:ok, view, _html} = live(conn, ~p"/github?page_size=20")
 
     assert has_element?(
              view,
@@ -391,6 +391,42 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     refute has_element?(view, "#github-repository-summary-301")
     assert Repo.aggregate(Styx.Job, :count) == jobs_before
     refute_received {:github_fixture_feed, _, _}
+  end
+
+  test "repository grid pages, resizes and refreshes the filtered local data", %{conn: conn} do
+    seed_connection([101])
+    :ok = Console.save_selection(Console.version(), [101], [33])
+    jobs_before = Repo.aggregate(Styx.Job, :count)
+    {:ok, view, _html} = live(conn, ~p"/github?owner=33")
+    grid = "github-overview-grid"
+
+    assert has_element?(view, "##{grid}[data-page='1'][data-page-size='10'][data-row-count='27']")
+    assert has_element?(view, "#github-repository-summary-1010")
+    refute has_element?(view, "#github-repository-summary-1011")
+
+    render_hook(view, "record_grid.page", %{id: grid, page: 3, page_size: 10})
+    assert_patch(view, ~p"/github?owner=33&page=3&page_size=10")
+    assert has_element?(view, "#github-repository-summary-1021")
+    refute has_element?(view, "#github-repository-summary-1020")
+
+    render_hook(view, "record_grid.page", %{id: grid, page: 1, page_size: 20})
+    assert_patch(view, ~p"/github?owner=33&page=1&page_size=20")
+    assert has_element?(view, "#github-repository-summary-1020")
+    refute has_element?(view, "#github-repository-summary-1021")
+
+    render_patch(view, "/github?owner=33&page=99&page_size=20")
+    assert has_element?(view, "##{grid}[data-page='2'][data-page-size='20']")
+    assert has_element?(view, "#github-issues-count-1027", "—")
+    cache_repository(1027)
+    render_hook(view, "record_grid.refresh", %{id: grid})
+    assert has_element?(view, "#github-issues-count-1027", "1")
+    assert has_element?(view, "#github-owner-filter option[value='33'][selected]")
+
+    view |> form("#github-filters", %{owner: "33", repository: "1027"}) |> render_change()
+    assert has_element?(view, "##{grid}[data-page='1'][data-page-size='20'][data-row-count='1']")
+    assert has_element?(view, "#github-issues-count-1027", "1")
+    assert Repo.aggregate(Styx.Job, :count) == jobs_before
+    refute_received {:github_fixture_sync, _}
   end
 
   test "repository tabs show open-item tables and preserve their independent local pages", %{

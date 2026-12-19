@@ -21,7 +21,7 @@
     <nav
       id="github-tabs"
       aria-label={gettext("GitHub lists")}
-      class="flex gap-2 border-b border-outline-variant"
+      class="flex flex-wrap gap-2 border-b border-outline-variant"
     >
       <.link
         :for={
@@ -137,8 +137,14 @@
       )}
     </p>
 
-    <.dm_card :if={@tab == :overview} id="github-overview" variant="bordered">
-      <:title>
+    <.dm_card
+      :if={@tab == :overview}
+      id="github-overview"
+      variant="bordered"
+      class="overflow-clip [--appbar-size:8.5rem] min-[22.5rem]:[--appbar-size:6rem] sm:[--appbar-size:4rem]"
+      body_class="max-sm:p-3"
+    >
+      <:title class="sticky top-(--appbar-size) z-20 bg-surface">
         <span class="flex flex-wrap items-center justify-between gap-3">
           <span>{gettext("Repositories")}</span>
           <span id="github-overview-scope" class="text-sm font-normal text-on-surface-variant">{gettext(
@@ -150,17 +156,23 @@
         id="github-overview-grid"
         label={gettext("Repositories")}
         paged
+        page={@page}
+        page_size={@filters.page_size}
+        page_sizes={@overview_page_sizes}
+        row_count={@total}
         empty_message={gettext("No matching repositories.")}
       >
         <table class="table table-compact table-hover w-full">
           <thead>
             <tr>
-              <th scope="col" data-grid-width="288">{gettext("Repository")}</th>
-              <th scope="col" data-grid-width="96" class="text-right">{gettext("Issues")}</th>
-              <th scope="col" data-grid-width="136" class="text-right">
+              <th scope="col" data-grid-min-width="200">{gettext("Repository")}</th>
+              <th scope="col" data-grid-width="80" class="text-right">{gettext("Issues")}</th>
+              <th scope="col" data-grid-min-width="128" class="text-right">
                 {gettext("Pull Requests")}
               </th>
-              <th scope="col" data-grid-width="180">{gettext("Last synced")}</th>
+              <th scope="col" data-grid-min-width="180" class="text-right">
+                {gettext("Last synced")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -210,7 +222,7 @@
                   {if is_nil(row.pulls_count), do: "—", else: row.pulls_count}
                 </.link>
               </td>
-              <td class="whitespace-nowrap text-sm text-on-surface-variant">
+              <td class="whitespace-nowrap text-right text-sm text-on-surface-variant">
                 <time datetime={iso_time(row.synced_at)}>{readable_time(row.synced_at)}</time>
               </td>
             </tr>
