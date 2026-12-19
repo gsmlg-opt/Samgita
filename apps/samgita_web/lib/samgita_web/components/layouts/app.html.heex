@@ -1,9 +1,10 @@
 <.dm_appbar
   title="Samgita"
   title_to={~p"/"}
-  class="appbar-primary max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2 max-sm:[&_.appbar-trailing]:w-full max-sm:[&_.appbar-trailing]:justify-between"
+  class="appbar-primary max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2 max-sm:[&_.appbar-trailing]:w-full max-sm:[&_.appbar-trailing]:justify-between max-sm:[&_.appbar-actions]:max-w-full max-sm:[&_.appbar-actions]:flex-wrap"
   sticky
 >
+  <:after_title><.version_badge /></:after_title>
   <:menu
     to={~p"/"}
     active={@socket.view == SamgitaWeb.DashboardLive.Index}

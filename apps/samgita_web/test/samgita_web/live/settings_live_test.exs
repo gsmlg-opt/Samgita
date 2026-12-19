@@ -2,6 +2,21 @@ defmodule SamgitaWeb.SettingsLiveTest do
   use SamgitaWeb.ConnCase, async: true
   import Phoenix.LiveViewTest
 
+  test "the appbar shows the running application version beside the brand", %{conn: conn} do
+    version = to_string(Application.spec(:samgita, :vsn))
+    {:ok, view, _html} = live(conn, ~p"/settings")
+
+    assert has_element?(
+             view,
+             ".appbar-brand + button[aria-describedby='appbar-version-tooltip']",
+             "v#{version}"
+           )
+
+    tooltip = "#appbar-version-tooltip[role='tooltip']"
+    assert has_element?(view, tooltip, "Version: #{version}")
+    assert has_element?(view, tooltip, "Environment: test")
+  end
+
   test "Settings is the last appbar menu and the theme lives only in Settings", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 

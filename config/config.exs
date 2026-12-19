@@ -4,6 +4,8 @@ config :samgita,
   ecto_repos: [Samgita.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :samgita_web, :env, config_env()
+
 config :samgita_web, SamgitaWeb.Endpoint,
   url: [host: "samgita.local"],
   adapter: Gaoxy.PhoenixAdapter,

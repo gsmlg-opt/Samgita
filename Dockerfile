@@ -63,6 +63,9 @@ RUN mix deps.compile
 RUN mix npm.ci
 
 # Build assets
+ARG RELEASE_REF
+ARG SOURCE_SHA
+ARG SAMGITA_BUILD_TIME
 RUN mix assets.deploy
 
 # Compile the release
