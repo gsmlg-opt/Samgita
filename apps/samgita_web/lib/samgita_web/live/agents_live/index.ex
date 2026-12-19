@@ -11,6 +11,9 @@ defmodule SamgitaWeb.AgentsLive.Index do
   alias Samgita.{AgentIngress, Agents, CodexHosts, Management, Principal}
   alias SamgitaWeb.AgentsLive.Components
 
+  @default_page_size 25
+  @page_sizes [10, 20, @default_page_size, 50]
+
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
@@ -21,6 +24,7 @@ defmodule SamgitaWeb.AgentsLive.Index do
     {:ok,
      assign(socket,
        page_title: "Agents",
+       page_sizes: @page_sizes,
        form: new_form("codex"),
        error: nil,
        warning: nil,
@@ -35,11 +39,30 @@ defmodule SamgitaWeb.AgentsLive.Index do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    socket = assign(socket, offset: Components.offset(params))
+    size =
+      Enum.find(@page_sizes, @default_page_size, &(Integer.to_string(&1) == params["page_size"]))
+
+    socket = assign(socket, offset: Components.offset(params), page_size: size)
     {:noreply, load(socket)}
   end
 
   @impl true
+  def handle_event(
+        "record_grid.page",
+        %{"id" => "agents-grid", "page" => page, "page_size" => size},
+        socket
+      )
+      when is_integer(page) and page > 0 and size in @page_sizes do
+    {:noreply, push_patch(socket, to: agents_path((page - 1) * size, size))}
+  end
+
+  def handle_event("record_grid.refresh", %{"id" => "agents-grid"}, socket),
+    do: {:noreply, load(socket)}
+
+  def handle_event(event, _params, socket)
+      when event in ["record_grid.page", "record_grid.refresh"],
+      do: {:noreply, socket}
+
   def handle_event("change", %{"agent" => params}, socket) do
     previous = socket.assigns.form.params
     params = Map.merge(previous, params)
@@ -205,8 +228,9 @@ defmodule SamgitaWeb.AgentsLive.Index do
 
         socket =
           if page["data"] == [] && page["offset"] > 0 do
-            offset = div(max(page["total"] - 1, 0), 25) * 25
-            push_patch(socket, to: ~p"/agents?offset=#{offset}")
+            size = page["limit"]
+            offset = div(max(page["total"] - 1, 0), size) * size
+            push_patch(socket, to: agents_path(offset, size))
           else
             socket
           end
@@ -329,10 +353,13 @@ defmodule SamgitaWeb.AgentsLive.Index do
 
   defp pairing_error(error), do: Components.error_message(error)
 
+  defp agents_path(offset, @default_page_size), do: ~p"/agents?offset=#{offset}"
+  defp agents_path(offset, size), do: ~p"/agents?offset=#{offset}&page_size=#{size}"
+
   defp load(socket) do
     with {:ok, page} <-
            Management.agents(Principal.operator(), %{
-             "limit" => 25,
+             "limit" => socket.assigns.page_size,
              "offset" => socket.assigns.offset
            }),
          {:ok, hosts} <- CodexHosts.list(Principal.operator()) do
@@ -378,7 +405,7 @@ defmodule SamgitaWeb.AgentsLive.Index do
     else
       {:error, error} ->
         assign(socket,
-          page: %{"data" => [], "offset" => 0, "limit" => 25, "total" => 0},
+          page: %{"data" => [], "offset" => 0, "limit" => socket.assigns.page_size, "total" => 0},
           load_error: Components.error_message(error)
         )
     end
@@ -398,6 +425,30 @@ defmodule SamgitaWeb.AgentsLive.Index do
       },
       as: :agent
     )
+  end
+
+  attr :id, :string, required: true
+  attr :label, :string, required: true
+  attr :icon, :string, required: true
+  attr :rest, :global, include: ~w(confirm confirm_title confirm_text)
+
+  defp agent_action(assigns) do
+    ~H"""
+    <.dm_tooltip :let={trigger_attrs} id={@id <> "-help"} content={@label} class="tooltip-multiline">
+      <.dm_btn
+        id={@id}
+        type="button"
+        variant="ghost"
+        size="sm"
+        shape="square"
+        aria-label={@label}
+        {trigger_attrs}
+        {@rest}
+      >
+        <.dm_mdi name={@icon} class="size-4" aria-hidden="true" />
+      </.dm_btn>
+    </.dm_tooltip>
+    """
   end
 
   @doc false

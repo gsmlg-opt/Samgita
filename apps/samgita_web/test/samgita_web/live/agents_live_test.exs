@@ -253,6 +253,45 @@ defmodule SamgitaWeb.AgentsLiveTest do
     assert has_element?(missing, "[role='alert']", "Agent not found")
   end
 
+  test "Agent DataGrid changes page size, jumps by page and refreshes in place", %{conn: conn} do
+    for i <- 1..21, do: agent_fixture(%{"name" => "Grid Agent #{i}"})
+    {:ok, view, _} = live(conn, ~p"/agents")
+
+    assert has_element?(
+             view,
+             "#agents-grid[data-page='1'][data-page-size='25'][data-row-count='21']"
+           )
+
+    ids = grid_row_ids(view)
+
+    render_hook(view, "record_grid.page", %{id: "agents-grid", page: 1, page_size: 10})
+    assert_patch(view, ~p"/agents?offset=0&page_size=10")
+    assert grid_row_ids(view) == Enum.take(ids, 10)
+
+    render_hook(view, "record_grid.page", %{id: "agents-grid", page: 2, page_size: 10})
+    assert_patch(view, ~p"/agents?offset=10&page_size=10")
+    assert grid_row_ids(view) == Enum.slice(ids, 10, 10)
+
+    agent_fixture(%{"name" => "New registration"})
+    render_hook(view, "record_grid.refresh", %{id: "agents-grid"})
+
+    assert has_element?(
+             view,
+             "#agents-grid[data-page='2'][data-page-size='10'][data-row-count='22']"
+           )
+
+    assert length(grid_row_ids(view)) == 10
+  end
+
+  defp grid_row_ids(view) do
+    view
+    |> element("#agents-list")
+    |> render()
+    |> LazyHTML.from_fragment()
+    |> LazyHTML.query("[data-grid-row-id]")
+    |> LazyHTML.attribute("data-grid-row-id")
+  end
+
   defp input(view, name) do
     view
     |> render()

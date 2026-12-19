@@ -186,12 +186,20 @@
       </article>
     </div>
   </.dm_card>
-  <.dm_card variant="bordered">
-    <:title>{gettext("Agents")}</:title>
+  <.dm_card
+    variant="bordered"
+    class="overflow-clip [--appbar-size:8.5rem] min-[22.5rem]:[--appbar-size:6rem] sm:[--appbar-size:4rem]"
+    body_class="max-sm:p-3"
+  >
+    <:title class="sticky top-(--appbar-size) z-20 bg-surface">{gettext("Agents")}</:title>
     <SamgitaWeb.RecordGrid.grid
       id="agents-grid"
       label={gettext("Registered Agents")}
-      paged={true}
+      paged
+      page={div(@page["offset"], @page["limit"]) + 1}
+      page_size={@page["limit"]}
+      page_sizes={@page_sizes}
+      row_count={@page["total"]}
       empty_message={gettext("No Agents on this page. Use Add Agent to connect one.")}
     >
       <p :if={@page["data"] == []} id="agents-empty">
@@ -203,11 +211,19 @@
         compact
         aria-label={gettext("Registered Agents")}
       >
-        <:col :let={agent} label={gettext("Agent")} label_class="record-grid-pin">
+        <:col :let={agent} label={gettext("Name")} label_class="record-grid-pin">
           <.dm_link navigate={~p"/agents/#{agent["id"]}"} data-grid-row-id={agent["id"]}>
             {agent["name"]}
           </.dm_link>
-          <span class="block text-xs text-on-surface-variant">{kind(agent)}</span>
+        </:col>
+        <:col :let={agent} label={gettext("Type")}>
+          {kind(agent)}
+          <span
+            :if={version = @hosts[agent["id"]]["server_version"]}
+            class="text-xs text-on-surface-variant"
+          >
+            {version}
+          </span>
         </:col>
         <:col :let={agent} label={gettext("Address")}>
           <span class="break-all">{address(@hosts[agent["id"]], agent)}</span>
@@ -222,15 +238,34 @@
         </:col>
         <:col :let={agent} label={gettext("Status")}>
           <%= if host = @hosts[agent["id"]] do %>
-            <.dm_badge variant={state_variant(state(host))} class="agent-state">
-              {state(host)}
-            </.dm_badge>
-            <span :if={host["server_version"]} class="block text-xs">
-              Codex {host["server_version"]}
-            </span>
-            <span :if={host["status"]["error"]} class="block text-xs text-error">
-              {host["status"]["error"]}
-            </span>
+            <div class="flex items-center gap-1">
+              <.dm_badge variant={state_variant(state(host))} class="agent-state">
+                {state(host)}
+              </.dm_badge>
+              <.dm_popover
+                :if={error = host["status"]["error"]}
+                id={"agent-error-popover-#{host["id"]}"}
+                placement="top"
+                class="max-w-[calc(100vw-2rem)] [overflow-wrap:anywhere]"
+              >
+                <:trigger :let={trigger_attrs}>
+                  <.dm_btn
+                    id={"agent-error-trigger-#{host["id"]}"}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    shape="square"
+                    class="text-error"
+                    aria-label={gettext("Show connection error for %{name}", name: agent["name"])}
+                    {trigger_attrs}
+                  >
+                    <.dm_mdi name="alert-circle-outline" class="size-4" aria-hidden="true" />
+                  </.dm_btn>
+                </:trigger>
+                <p class="font-semibold">{gettext("Connection error")}</p>
+                <p>{error}</p>
+              </.dm_popover>
+            </div>
           <% else %>
             <%= if inbound?(agent) do %>
               <.dm_badge
@@ -245,50 +280,46 @@
           <% end %>
         </:col>
         <:col :let={agent} label={gettext("Actions")} label_class="record-grid-actions">
-          <div class="flex flex-wrap gap-2">
-            <.dm_btn
+          <div class="flex items-center gap-1">
+            <.agent_action
               :if={inbound?(agent) and Map.has_key?(@ingress.connected, agent["id"])}
               id={"agent-disconnect-#{agent["id"]}"}
-              size="sm"
+              label={gettext("Disconnect %{name}", name: agent["name"])}
+              icon="lan-disconnect"
               phx-click="disconnect_inbound"
               phx-value-id={agent["id"]}
-            >
-              {gettext("Disconnect")}
-            </.dm_btn>
-            <div :if={host = @hosts[agent["id"]]} class="flex flex-wrap gap-2">
-              <.dm_btn
+            />
+            <%= if host = @hosts[agent["id"]] do %>
+              <.agent_action
                 :if={!host["enabled"]}
                 id={"agent-start-#{host["id"]}"}
-                size="sm"
-                variant="primary"
+                label={gettext("Start %{name}", name: agent["name"])}
+                icon="play"
                 phx-click="start"
                 phx-value-id={host["id"]}
-              >
-                {gettext("Start")}
-              </.dm_btn>
-              <.dm_btn
+              />
+              <.agent_action
                 :if={host["enabled"]}
                 id={"agent-stop-#{host["id"]}"}
-                size="sm"
+                label={gettext("Stop %{name}", name: agent["name"])}
+                icon="stop"
                 phx-click="stop"
                 phx-value-id={host["id"]}
-              >
-                {gettext("Stop")}
-              </.dm_btn>
-              <.dm_btn
+              />
+              <.agent_action
                 :if={host["enabled"]}
                 id={"agent-reconnect-#{host["id"]}"}
-                size="sm"
+                label={gettext("Reconnect %{name}", name: agent["name"])}
+                icon="refresh"
                 phx-click="reconnect"
                 phx-value-id={host["id"]}
-              >
-                {gettext("Reconnect")}
-              </.dm_btn>
-            </div>
-            <.dm_btn
+              />
+            <% end %>
+            <.agent_action
               id={"agent-remove-#{agent["id"]}"}
-              size="sm"
-              variant="error"
+              label={gettext("Remove %{name}", name: agent["name"])}
+              icon="delete-outline"
+              class="text-error"
               confirm={
                 gettext(
                   "Remove %{name}? Its connection will stop. Task and Attempt history is kept.",
@@ -301,9 +332,7 @@
               phx-value-id={agent["id"]}
               phx-value-command={@removal_commands[agent["id"]].id}
               phx-value-version={@removal_commands[agent["id"]].version}
-            >
-              {gettext("Remove")}
-            </.dm_btn>
+            />
           </div>
         </:col>
       </.dm_table>
@@ -322,11 +351,11 @@
           </span>
           <.dm_link
             :if={@page["offset"] > 0}
-            patch={~p"/agents?offset=#{max(@page["offset"] - 25, 0)}"}
+            patch={agents_path(max(@page["offset"] - @page["limit"], 0), @page["limit"])}
           >{gettext("Previous")}</.dm_link>
           <.dm_link
-            :if={@page["offset"] + 25 < @page["total"]}
-            patch={~p"/agents?offset=#{@page["offset"] + 25}"}
+            :if={@page["offset"] + @page["limit"] < @page["total"]}
+            patch={agents_path(@page["offset"] + @page["limit"], @page["limit"])}
           >{gettext("Next")}</.dm_link>
         </nav>
       </:footer>

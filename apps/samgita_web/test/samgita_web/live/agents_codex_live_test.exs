@@ -73,11 +73,22 @@ defmodule SamgitaWeb.AgentsCodexLiveTest do
     assert_receive {:fake_codex, :request, "initialize"}, 3_000
     await(fn -> Repo.get!(CodexHost, host.id).generation == 1 end)
     await(fn -> has_element?(view, "#agents-list .agent-state", "connected") end)
-    assert has_element?(view, "#agents-list", "mbp")
+    table = view |> element("#agents-list") |> render() |> LazyHTML.from_fragment()
+
+    assert Enum.map(LazyHTML.query(table, "thead th"), &LazyHTML.text/1) ==
+             ~w(Name Type Address Status Actions)
+
+    assert has_element?(view, "#agents-list td[data-label='Name']", ~r/^\s*Codex local\s*$/)
+    assert has_element?(view, "#agents-list td[data-label='Type']", "Codex")
+    assert has_element?(view, "#agents-list td[data-label='Address']", "mbp")
+    refute has_element?(view, "#agent-error-trigger-#{host.id}")
+    refute has_element?(view, "#agent-error-popover-#{host.id}")
+    assert_icon_action(view, "agent-stop-#{host.id}", "Stop Codex local")
+    assert_icon_action(view, "agent-reconnect-#{host.id}", "Reconnect Codex local")
 
     view |> element("#agent-stop-#{host.id}") |> render_click()
     refute Repo.get!(CodexHost, host.id).enabled
-    assert has_element?(view, "#agent-start-#{host.id}")
+    assert_icon_action(view, "agent-start-#{host.id}", "Start Codex local")
 
     view |> element("#agent-start-#{host.id}") |> render_click()
     assert_receive {:fake_codex, :request, "initialize"}, 3_000
@@ -117,6 +128,17 @@ defmodule SamgitaWeb.AgentsCodexLiveTest do
 
     {:ok, view, _} = live(conn, ~p"/agents")
     assert has_element?(view, "#agents-list", "raven")
+    popover = "agent-error-popover-#{host.id}"
+    await(fn -> has_element?(view, "##{popover}[popover=auto]", "daemon_start_failed") end)
+
+    assert has_element?(
+             view,
+             "#agents-list td[data-label='Status'] #agent-error-trigger-#{host.id}" <>
+               "[command='toggle-popover'][commandfor='#{popover}'][aria-controls='#{popover}'] svg"
+           )
+
+    status = view |> element("#agents-list td[data-label='Status']") |> render()
+    assert length(Regex.scan(~r/daemon_start_failed/, status)) == 1
   end
 
   test "an invalid SSH host shows an error and creates nothing", %{conn: conn} do
@@ -158,5 +180,15 @@ defmodule SamgitaWeb.AgentsCodexLiveTest do
     {:ok, view, _} = live(conn, ~p"/agents")
     assert has_element?(view, ".agent-duplicate", "Same machine as Mac again")
     assert has_element?(view, ".agent-duplicate", "Same machine as Mac")
+  end
+
+  defp assert_icon_action(view, id, label) do
+    selector = "#agents-list td[data-label='Actions'] button##{id}[aria-label='#{label}']"
+    assert has_element?(view, selector, ~r/^\s*$/)
+
+    assert has_element?(
+             view,
+             selector <> "[aria-describedby][interestfor] svg[aria-hidden=true] path"
+           )
   end
 end

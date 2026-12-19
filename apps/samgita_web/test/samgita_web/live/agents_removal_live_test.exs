@@ -11,7 +11,15 @@ defmodule SamgitaWeb.AgentsRemovalLiveTest do
     agent = agent_fixture(%{"name" => "Retiring Agent"})
     {:ok, view, _} = live(conn, ~p"/agents")
 
-    assert has_element?(view, "#agent-remove-#{agent["id"]}[command='show-modal']", "Remove")
+    trigger =
+      "#agent-remove-#{agent["id"]}[command='show-modal'][aria-label='Remove Retiring Agent']"
+
+    assert has_element?(view, trigger, ~r/^\s*$/)
+
+    assert has_element?(
+             view,
+             trigger <> "[aria-describedby][interestfor] svg[aria-hidden=true] path"
+           )
 
     assert has_element?(
              view,
@@ -93,6 +101,22 @@ defmodule SamgitaWeb.AgentsRemovalLiveTest do
     assert_patch(view, ~p"/agents?offset=0")
     assert has_element?(view, "#agents-list tbody tr")
     assert render(view) =~ "25 registered"
+  end
+
+  test "removing the final row preserves the chosen DataGrid page size", %{conn: conn} do
+    for i <- 1..21, do: agent_fixture(%{"name" => "Paged Agent #{i}"})
+    {:ok, view, _} = live(conn, ~p"/agents?offset=20&page_size=10")
+
+    view |> element("#agents-list button[id$='-confirm']") |> render_click()
+
+    assert_patch(view, ~p"/agents?offset=10&page_size=10")
+
+    assert has_element?(
+             view,
+             "#agents-grid[data-page='2'][data-page-size='10'][data-row-count='20']"
+           )
+
+    assert has_element?(view, "#agents-list tbody tr:nth-child(10)")
   end
 
   test "a connection status refresh shows an Agent removed from another page", %{conn: conn} do
