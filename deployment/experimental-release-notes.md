@@ -3,6 +3,16 @@ apps, the four reusable Hex packages, the platform and CLI host archives, and th
 share one release version. Package versions are independent of the Codex
 app-server release and of the neutral wire schema version.
 
+Samgita 0.6.4 adds a version badge with build details in the app bar. The
+Agents list and GitHub repository overview now support paging and in-place
+refresh. LiveView and the chat composer use DuskMoon Web 2.7.3 icons. Goal
+and Plan mode use a pin and checklist until the
+[dedicated icons ship](https://github.com/duskmoon-dev/duskmoon-web/issues/18).
+
+This release updates Plug to 1.21.0, DuskMoon Bundler to 10.1.18 and the CLI
+host's erlexec dependency to 2.7.0. Markdown rendering uses MDEx 0.16 with
+its native parser.
+
 Samgita 0.6.1 fixes CLI host startup under service managers that omit `SHELL`.
 The host launcher supplies `/bin/sh` for erlexec in that environment. Before
 publication the Release workflow starts the built Linux host with `SHELL` unset,
