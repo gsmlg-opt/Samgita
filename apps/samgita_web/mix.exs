@@ -47,7 +47,7 @@ defmodule SamgitaWeb.MixProject do
       {:lazy_html, "~> 0.1"},
       {:duskmoon_bundler, "~> 10.1", runtime: Mix.env() in [:dev, :test]},
       {:duskmoon_bundler_runtime, "~> 10.1"},
-      {:duskmoon_phoenix, "~> 2.7"},
+      {:duskmoon_phoenix, "~> 2.8"},
       # MDEx 0.16 leaves parser selection to the application.
       {:mdex_native, "~> 0.5"},
       {:gaoxy_http, "~> 0.16"},

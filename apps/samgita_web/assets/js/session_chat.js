@@ -15,12 +15,10 @@ import fileIcon from "@duskmoon-dev/icons/ui/file"
 import folderIcon from "@duskmoon-dev/icons/ui/folder"
 import globeIcon from "@duskmoon-dev/icons/ui/globe"
 import laptopIcon from "@duskmoon-dev/icons/ui/laptop"
+import planIcon from "@duskmoon-dev/icons/ui/lightbulb"
 import plugIcon from "@duskmoon-dev/icons/ui/plug"
 import shieldIcon from "@duskmoon-dev/icons/ui/shield"
-// TODO(upstream): duskmoon-dev/duskmoon-web#18 Publish the originals from duskmoon-dev/design#7.
-// WORKAROUND(upstream): duskmoon-dev/duskmoon-web#18 Replace these when target and lightbulb ship.
-import goalIcon from "@duskmoon-dev/icons/ui/pin"
-import planIcon from "@duskmoon-dev/icons/ui/list-check"
+import goalIcon from "@duskmoon-dev/icons/ui/target"
 import { createDuskmoonReactChat, useChatSubmission } from "duskmoon_phoenix/react-chat"
 
 const h = React.createElement
@@ -656,5 +654,4 @@ function Message({ message, targetId, timeline, bridge }) {
   )
 }
 
-// TODO(upstream): duskmoon-dev/duskmoon-web#17 Verify the built-in scroll icons after upgrading.
 export const SessionChat = createDuskmoonReactChat({ Composer, renderMessage: Message })
