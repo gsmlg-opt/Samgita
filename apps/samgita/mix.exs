@@ -29,12 +29,12 @@ defmodule Samgita.MixProject do
       {:samgita_protocol_websocket, path: "../samgita_protocol_websocket"},
       {:samgita_codex_driver, path: "../samgita_codex_driver"},
       {:ecto_sql, "~> 3.15"},
-      {:postgrex, ">= 0.23.0"},
-      {:phoenix_pubsub, "~> 2.3"},
+      {:postgrex, "~> 0.23"},
+      {:phoenix_pubsub, "~> 2.4"},
       {:styx, "~> 0.2"},
       {:jason, "~> 1.4"},
-      {:tzdata, "~> 1.1"},
-      {:http_fetch, "~> 1.0.1"}
+      {:tzdata, "~> 1.2"},
+      {:http_fetch, "~> 1.0"}
     ]
   end
 end

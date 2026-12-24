@@ -20,10 +20,10 @@ defmodule SamgitaProtocolWebSocket.MixProject do
       deps: [
         {:samgita_protocol, "~> 0.6", path: "../samgita_protocol"},
         {:gaoxy_http, "~> 0.16"},
-        {:plug, "~> 1.20"},
+        {:plug, "~> 1.21"},
         {:plug_crypto, "~> 2.2"},
         {:websock_adapter, "~> 0.16", hex: :gaoxy_websock_adapter},
-        {:http_web_socket, "~> 1.0.1"},
+        {:http_web_socket, "~> 1.0"},
         # Independent raw/malformed-frame oracle for the retained protocol tests.
         {:mint_web_socket, "~> 1.0", only: :test}
       ]

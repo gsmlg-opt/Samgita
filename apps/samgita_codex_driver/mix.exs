@@ -20,7 +20,7 @@ defmodule SamgitaCodexDriver.MixProject do
       elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support"], else: ["lib"]),
       deps: [
         {:samgita_protocol_codex, "~> 0.6", path: "../samgita_protocol_codex"},
-        {:http_web_socket, "~> 1.0.1"}
+        {:http_web_socket, "~> 1.0"}
       ]
     ]
   end
