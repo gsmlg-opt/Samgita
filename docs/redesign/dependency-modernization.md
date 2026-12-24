@@ -44,10 +44,11 @@ The workspace uses `package-lock.json`. The runtime profile uses a release-relat
 `priv/static/assets` path rather than a build-host absolute path.
 
 This replaces the independent Tailwind executable. Existing utility classes,
-Tailwind v4 CSS directives, DuskMoon themes/components, Heroicons and LiveView
-variants remain supported by the bundler's integrated CSS pipeline. This is not
-a component-library or UI redesign. Verify both ordinary and production asset
-builds and the actual emitted manifest, scripts, styles and icons.
+Tailwind v4 CSS directives, DuskMoon themes/components and LiveView variants
+remain supported by the bundler's integrated CSS pipeline. Use only original
+DuskMoon icons. Request missing symbols in [DuskMoon Design](https://github.com/duskmoon-dev/design/issues).
+Verify both ordinary and production asset builds and the actual emitted
+manifest, scripts, styles and icons.
 
 The existing Phoenix Endpoint owns its Gaoxy listener through
 `Gaoxy.PhoenixAdapter`; do not add a duplicate server child. The optional

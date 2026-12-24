@@ -445,7 +445,7 @@ defmodule SamgitaWeb.AgentsLive.Index do
         {trigger_attrs}
         {@rest}
       >
-        <.dm_mdi name={@icon} class="size-4" aria-hidden="true" />
+        <.dm_icon name={@icon} class="size-4" />
       </.dm_btn>
     </.dm_tooltip>
     """

@@ -172,7 +172,7 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
               aria-label={copy_accessible_name(@kind, @item.number)}
               {trigger_attrs}
             >
-              <.dm_mdi name="content-copy" class="size-4" aria-hidden="true" />
+              <.dm_icon name="ui:copy" class="size-4" />
             </button>
           </.dm_tooltip>
           <.dm_tooltip
@@ -205,7 +205,7 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
               {trigger_attrs}
               {close_confirmation(action, @item)}
             >
-              <.dm_mdi name={action_icon(action)} class="size-4" aria-hidden="true" />
+              <.dm_icon name={action_icon(action)} class="size-4" />
             </.dm_btn>
           </.dm_tooltip>
           <.merge_dialog
@@ -265,7 +265,7 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
             aria-label={ItemActions.accessible_name(:merge_pull, @item.number)}
             {trigger_attrs}
           >
-            <.dm_mdi name="source-merge" class="size-4" aria-hidden="true" />
+            <.dm_icon name="ui:git-merge" class="size-4" />
           </.dm_btn>
         </.dm_tooltip>
       </:trigger>
@@ -391,8 +391,8 @@ defmodule SamgitaWeb.GitHubLive.ItemTable do
 
   defp close_confirmation(_action, _item), do: %{}
 
-  defp action_icon(action) when action in [:close_issue, :close_pull], do: "close-circle-outline"
-  defp action_icon(:approve_pull), do: "check-circle-outline"
+  defp action_icon(action) when action in [:close_issue, :close_pull], do: "ui:close-circle"
+  defp action_icon(:approve_pull), do: "ui:check-circle"
 
   defp action_description(:close_issue, item),
     do:

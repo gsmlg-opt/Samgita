@@ -167,6 +167,7 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     assert_received :github_fixture_catalog
     jobs_before = Repo.aggregate(Styx.Job, :count)
     {:ok, view, _html} = live(conn, ~p"/github/issue?page=1")
+    assert has_element?(view, "#github-sync svg[data-icon='ui:sync'][aria-hidden=true]")
 
     for heading <- ["Repository", "Title", "Author", "Type", "Labels", "Updated", "Actions"] do
       assert has_element?(view, "table#github-items thead th", heading)
@@ -813,6 +814,12 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     seed_connection([101])
     cache_repository(101)
     {:ok, view, _html} = live(conn, ~p"/github/repository/101")
+
+    assert has_element?(
+             view,
+             "#github-repository-sync svg[data-icon='ui:sync'][aria-hidden=true]"
+           )
+
     assert_icon_tooltip(view, "github-copy-issues-1", "github-copy-help-issues-1-tooltip")
 
     assert_icon_tooltip(
@@ -843,17 +850,17 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
       )
     end
 
-    paths =
-      Enum.map(ids, fn id ->
+    shapes =
+      Enum.zip_with(ids, ~w(ui:copy ui:close-circle ui:check-circle ui:git-merge), fn id, icon ->
         view
-        |> element("##{id}")
+        |> element("##{id} svg[data-icon='#{icon}']")
         |> render()
         |> LazyHTML.from_fragment()
-        |> LazyHTML.query("svg path")
-        |> Enum.map(&LazyHTML.attribute(&1, "d"))
+        |> LazyHTML.query("svg > *")
+        |> LazyHTML.to_html()
       end)
 
-    assert length(Enum.uniq(paths)) == 4
+    assert length(Enum.uniq(shapes)) == 4
     assert has_element?(view, "#github-action-help-merge_pull-3-tooltip", "pull request #3")
     refute has_element?(view, "#github-action-rebase_pull-3")
     refute has_element?(view, "#github-action-help-rebase_pull-3-tooltip")
@@ -1229,9 +1236,11 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     assert has_element?(view, "#github-repository-1026[checked]")
     refute_received :github_fixture_catalog
 
-    assert has_element?(view, "#github-refresh-catalog[title][aria-label]")
+    refresh_icon = "#github-refresh-catalog[title][aria-label] svg[data-icon='ui:refresh']"
+    assert has_element?(view, refresh_icon)
     view |> element("#github-refresh-catalog") |> render_click()
     assert has_element?(view, "#github-catalog-loading")
+    assert has_element?(view, refresh_icon <> "[class~='motion-safe:animate-spin']")
     assert has_element?(view, "#github-repository-1026[checked]")
     refute_received :github_fixture_catalog
 
@@ -1241,6 +1250,7 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
     assert has_element?(view, "#github-repository-1026[checked]")
     refute has_element?(view, "#github-repository-1001")
     refute has_element?(view, "#github-catalog-loading")
+    refute has_element?(view, refresh_icon <> "[class~='motion-safe:animate-spin']")
 
     view |> element("#github-save-selection") |> render_click()
     render_async(view)
@@ -1492,7 +1502,10 @@ defmodule SamgitaWeb.GitHubConsoleFunctionalTest do
              "##{button_id}[aria-label][title][aria-describedby='#{tooltip_id}'][interestfor='#{tooltip_id}']"
            )
 
-    assert has_element?(view, "##{button_id} svg[aria-hidden=true] path")
+    assert has_element?(
+             view,
+             "##{button_id} svg[aria-hidden=true][data-icon^='ui:']:not([data-icon-missing]) > *"
+           )
 
     assert has_element?(
              view,

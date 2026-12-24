@@ -100,9 +100,11 @@ defmodule SamgitaWeb.ProjectsCodexLiveTest do
     assert has_element?(view, "#codex-host-#{host["id"]}", "Laptop")
     assert has_element?(view, "#codex-host-#{host["id"]}", "mbp")
     await(fn -> has_element?(view, "#codex-project-#{@project["id"]}", "web-terminal") end)
+    project = "#codex-project-#{@project["id"]}"
+    assert has_element?(view, "#{project} button svg[data-icon='ui:chevron-right']")
     refute has_element?(view, "#codex-session-#{@thread["id"]}")
 
-    view |> element("#codex-project-#{@project["id"]} button") |> render_click()
+    view |> element("#{project} button") |> render_click()
     assert_receive {:fake_codex, :params, "thread/list", params}, 3_000
     assert params["cwd"] == ["/work/web-terminal"]
     assert params["sortKey"] == "updated_at"
@@ -112,8 +114,12 @@ defmodule SamgitaWeb.ProjectsCodexLiveTest do
     end)
 
     assert has_element?(view, "#codex-session-#{@thread["id"]}", "idle")
+    assert has_element?(view, "#{project} button svg[data-icon='ui:chevron-down']")
+    assert has_element?(view, "#{project} a svg[data-icon='ui:add']")
+    assert has_element?(view, "#codex-session-#{@thread["id"]} svg[data-icon='ui:chat']")
 
-    view |> element("#codex-project-#{@project["id"]} button") |> render_click()
+    view |> element("#{project} button") |> render_click()
+    assert has_element?(view, "#{project} button svg[data-icon='ui:chevron-right']")
     refute has_element?(view, "#codex-session-#{@thread["id"]}")
   end
 end

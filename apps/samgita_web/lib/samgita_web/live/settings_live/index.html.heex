@@ -128,10 +128,9 @@
                 aria-label={gettext("Refresh organizations and repositories")}
                 disabled={@catalog_status == :refreshing || @selection_conflict}
               >
-                <.dm_mdi
-                  name="refresh"
+                <.dm_icon
+                  name="ui:refresh"
                   class={["size-5", @catalog_status == :refreshing && "motion-safe:animate-spin"]}
-                  aria-hidden="true"
                 />
               </button>
             </span>

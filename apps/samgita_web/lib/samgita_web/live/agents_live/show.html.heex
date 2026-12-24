@@ -238,7 +238,7 @@
                     aria-label={gettext("Parent folder")}
                     disabled={@browse_path in [nil, "/"]}
                   >
-                    <.dm_mdi name="arrow-up" class="h-5 w-5" />
+                    <.dm_icon name="ui:arrow-up" class="h-5 w-5" />
                   </button>
                   <input
                     id="folder-path"
@@ -268,7 +268,7 @@
                         phx-click="browse_into"
                         phx-value-name={name}
                       >
-                        <.dm_mdi name="folder-outline" class="h-5 w-5 text-on-surface-variant" />
+                        <.dm_icon name="ui:folder" class="h-5 w-5 text-on-surface-variant" />
                         {name}
                       </button>
                   <% end %>

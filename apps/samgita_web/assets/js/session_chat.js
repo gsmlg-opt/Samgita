@@ -5,22 +5,26 @@
 import React, { useEffect, useState } from "react"
 import { Chat, ComposerSettings } from "@duskmoon-dev/components/chat"
 import { Markdown } from "@duskmoon-dev/components/markdown"
+import { DmIcon } from "@duskmoon-dev/components/icon"
+import addIcon from "@duskmoon-dev/icons/ui/add"
+import attachmentIcon from "@duskmoon-dev/icons/ui/attachment"
+import bookIcon from "@duskmoon-dev/icons/ui/book-open"
+import upIcon from "@duskmoon-dev/icons/ui/chevron-up"
+import closeIcon from "@duskmoon-dev/icons/ui/close"
+import fileIcon from "@duskmoon-dev/icons/ui/file"
+import folderIcon from "@duskmoon-dev/icons/ui/folder"
+import globeIcon from "@duskmoon-dev/icons/ui/globe"
+import laptopIcon from "@duskmoon-dev/icons/ui/laptop"
+import plugIcon from "@duskmoon-dev/icons/ui/plug"
+import shieldIcon from "@duskmoon-dev/icons/ui/shield"
+// TODO(upstream): duskmoon-dev/duskmoon-web#18 Publish the originals from duskmoon-dev/design#7.
+// WORKAROUND(upstream): duskmoon-dev/duskmoon-web#18 Replace these when target and lightbulb ship.
+import goalIcon from "@duskmoon-dev/icons/ui/pin"
+import planIcon from "@duskmoon-dev/icons/ui/list-check"
 import { createDuskmoonReactChat, useChatSubmission } from "duskmoon_phoenix/react-chat"
 
 const h = React.createElement
-
-// Material Design Icons paths (the set duskmoon_phoenix's dm_mdi serves).
-const icons = {
-  folder:
-    "M20,18H4V8H20M20,6H12L10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6Z",
-  web:
-    "M16.36,14C16.44,13.34 16.5,12.68 16.5,12C16.5,11.32 16.44,10.66 16.36,10H19.74C19.9,10.64 20,11.31 20,12C20,12.69 19.9,13.36 19.74,14M14.59,19.56C15.19,18.45 15.65,17.25 15.97,16H18.92C17.96,17.65 16.43,18.93 14.59,19.56M14.34,14H9.66C9.56,13.34 9.5,12.68 9.5,12C9.5,11.32 9.56,10.65 9.66,10H14.34C14.43,10.65 14.5,11.32 14.5,12C14.5,12.68 14.43,13.34 14.34,14M12,19.96C11.17,18.76 10.5,17.43 10.09,16H13.91C13.5,17.43 12.83,18.76 12,19.96M8,8H5.08C6.03,6.34 7.57,5.06 9.4,4.44C8.8,5.55 8.35,6.75 8,8M5.08,16H8C8.35,17.25 8.8,18.45 9.4,19.56C7.57,18.93 6.03,17.65 5.08,16M4.26,14C4.1,13.36 4,12.69 4,12C4,11.31 4.1,10.64 4.26,10H7.64C7.56,10.66 7.5,11.32 7.5,12C7.5,12.68 7.56,13.34 7.64,14M12,4.03C12.83,5.23 13.5,6.57 13.91,8H10.09C10.5,6.57 11.17,5.23 12,4.03M18.92,8H15.97C15.65,6.75 15.19,5.55 14.59,4.44C16.43,5.07 17.96,6.34 18.92,8M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z",
-  laptop:
-    "M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z",
-}
-
-const Icon = ({ path }) =>
-  h("svg", { viewBox: "0 0 24 24", width: 16, height: 16, fill: "currentColor", "aria-hidden": true }, h("path", { d: path }))
+const renderIcon = (icon, size = 18) => h(DmIcon, { icon, size })
 
 // Where this session runs, as in the Codex app: project, local or remote, and
 // the host with its connection status; it is attached above the composer.
@@ -29,25 +33,25 @@ function Context({ metadata, bridge }) {
   return h(
     Chat.ComposerContext,
     { "data-session-context": true },
-    project && h(Chat.ComposerContextItem, { icon: h(Icon, { path: icons.folder }) }, project),
-    location && h(Chat.ComposerContextItem, { icon: h(Icon, { path: location === "Local" ? icons.laptop : icons.web }) }, location),
+    project && h(Chat.ComposerContextItem, { icon: renderIcon(folderIcon, 16) }, project),
+    location && h(Chat.ComposerContextItem, { icon: renderIcon(location === "Local" ? laptopIcon : globeIcon, 16) }, location),
     plan &&
       h(
         Chat.ComposerContextItem,
-        { icon: h(Stroke, { kind: "bulb" }), className: "text-primary", "data-session-plan": true },
+        { icon: renderIcon(planIcon), className: "text-primary", "data-session-plan": true },
         "Plan mode",
       ),
     goal &&
       h(
         Chat.ComposerContextItem,
         {
-          icon: h(Stroke, { kind: "target" }),
+          icon: renderIcon(goalIcon),
           title: goal.objective,
           "data-session-goal": true,
           action: {
             label: "Clear goal",
             onClick: () => bridge.send("goal_clear", {}).catch(() => {}),
-            children: h(Stroke, { kind: "x" }),
+            children: renderIcon(closeIcon),
           },
         },
         goal.objective,
@@ -65,45 +69,12 @@ function Context({ metadata, bridge }) {
   )
 }
 
-// Stroked icons for the composer's menus and context.
-function Stroke({ kind }) {
-  const paths = {
-    shield: "m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7ZM12 8v5M12 16h.01",
-    plus: "M12 5v14M5 12h14",
-    paperclip: "m21 12-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8.5-8.5",
-    target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
-    bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z",
-    plug: "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4",
-    book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5ZM4 19.5V21h16",
-    folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
-    file: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9ZM14 3v6h6",
-    up: "m18 15-6-6-6 6",
-    x: "M18 6 6 18M6 6l12 12",
-  }
-  return h(
-    "svg",
-    {
-      width: 18,
-      height: 18,
-      viewBox: "0 0 24 24",
-      fill: "none",
-      stroke: "currentColor",
-      strokeWidth: 1.75,
-      strokeLinecap: "round",
-      strokeLinejoin: "round",
-      "aria-hidden": true,
-      focusable: false,
-    },
-    h("path", { d: paths[kind] }),
-  )
-}
-
 // Access, model and reasoning effort for the next message, as DuskMoon's
 // composer settings menus. The server checks each choice (`chat.setting`),
 // counts the change in `settings_revision` and pushes the new values in
 // `metadata`; they apply to the next turn.
 const SETTING_GROUPS = [
-  { id: "access", label: "Access", settingIds: ["access"], appearance: "access", icon: h(Stroke, { kind: "shield" }) },
+  { id: "access", label: "Access", settingIds: ["access"], appearance: "access", icon: renderIcon(shieldIcon) },
   { id: "model", label: "Model settings", settingIds: ["model", "effort"], nestedSettingIds: ["model"], appearance: "model" },
 ]
 
@@ -174,7 +145,7 @@ function AddMenu({ metadata, bridge, conversationId, onInsertPath, onAttach }) {
     h(
       "button",
       { key, type: "button", className: "popover-menu-item", ...props },
-      h("span", { className: "popover-menu-item-icon" }, h(Stroke, { kind: icon })),
+      h("span", { className: "popover-menu-item-icon" }, renderIcon(icon)),
       h(
         "span",
         { className: "chat-composer-label" },
@@ -202,7 +173,7 @@ function AddMenu({ metadata, bridge, conversationId, onInsertPath, onAttach }) {
         popoverTarget: ids.add,
         style: { anchorName: anchor },
       },
-      h(Stroke, { kind: "plus" }),
+      renderIcon(addIcon),
     ),
     h(
       "div",
@@ -216,17 +187,17 @@ function AddMenu({ metadata, bridge, conversationId, onInsertPath, onAttach }) {
         onToggle: (event) => event.newState === "open" && refresh(),
       },
       h("div", { className: "chat-composer-group" }, "Add"),
-      item("files", "paperclip", "Files and folders", null, { popoverTarget: ids.files }),
-      item("goal", "target", "Goal", metadata.goal ? "Change the goal" : "Set a goal to keep pursuing", {
+      item("files", attachmentIcon, "Files and folders", null, { popoverTarget: ids.files }),
+      item("goal", goalIcon, "Goal", metadata.goal ? "Change the goal" : "Set a goal to keep pursuing", {
         popoverTarget: ids.goal,
       }),
-      item("plan", "bulb", "Plan mode", metadata.plan ? "Turn plan mode off" : "Turn plan mode on", {
+      item("plan", planIcon, "Plan mode", metadata.plan ? "Turn plan mode off" : "Turn plan mode on", {
         "aria-pressed": !!metadata.plan,
         onClick: togglePlan,
       }),
       catalog.plugins.length > 0 && h("div", { className: "chat-composer-group" }, "Plugins"),
       ...catalog.plugins.map((plugin) =>
-        item(plugin.path, "plug", plugin.name, plugin.description, {
+        item(plugin.path, plugIcon, plugin.name, plugin.description, {
           onClick: (event) => attach(event, { type: "mention", name: plugin.name, path: plugin.path }),
         }),
       ),
@@ -282,7 +253,7 @@ function FilesPanel({ id, anchor, bridge, onInsertPath }) {
             title: "Parent folder",
             onClick: () => open(listing.parent),
           },
-          h(Stroke, { kind: "up" }),
+          renderIcon(upIcon),
         ),
     ),
     ...(listing?.entries || []).map((entry) =>
@@ -297,7 +268,7 @@ function FilesPanel({ id, anchor, bridge, onInsertPath }) {
             title: entry.path,
             onClick: (event) => (entry.dir ? open(entry.path) : insert(event, entry.path)),
           },
-          h("span", { className: "popover-menu-item-icon" }, h(Stroke, { kind: entry.dir ? "folder" : "file" })),
+          h("span", { className: "popover-menu-item-icon" }, renderIcon(entry.dir ? folderIcon : fileIcon)),
           h("span", { className: "chat-composer-label truncate" }, entry.name),
         ),
         entry.dir &&
@@ -378,7 +349,7 @@ function Attachments({ items, onRemove }) {
       h(
         "span",
         { key: item.path, className: "badge badge-outline gap-1" },
-        h(Stroke, { kind: item.type === "skill" ? "book" : "plug" }),
+        renderIcon(item.type === "skill" ? bookIcon : plugIcon),
         item.name,
         h(
           "button",
@@ -388,7 +359,7 @@ function Attachments({ items, onRemove }) {
             "aria-label": `Remove ${item.name}`,
             onClick: () => onRemove(item),
           },
-          h(Stroke, { kind: "x" }),
+          renderIcon(closeIcon),
         ),
       ),
     ),
@@ -685,4 +656,5 @@ function Message({ message, targetId, timeline, bridge }) {
   )
 }
 
+// TODO(upstream): duskmoon-dev/duskmoon-web#17 Verify the built-in scroll icons after upgrading.
 export const SessionChat = createDuskmoonReactChat({ Composer, renderMessage: Message })

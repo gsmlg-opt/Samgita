@@ -259,7 +259,7 @@
                     aria-label={gettext("Show connection error for %{name}", name: agent["name"])}
                     {trigger_attrs}
                   >
-                    <.dm_mdi name="alert-circle-outline" class="size-4" aria-hidden="true" />
+                    <.dm_icon name="ui:error-circle" class="size-4" />
                   </.dm_btn>
                 </:trigger>
                 <p class="font-semibold">{gettext("Connection error")}</p>
@@ -285,7 +285,7 @@
               :if={inbound?(agent) and Map.has_key?(@ingress.connected, agent["id"])}
               id={"agent-disconnect-#{agent["id"]}"}
               label={gettext("Disconnect %{name}", name: agent["name"])}
-              icon="lan-disconnect"
+              icon="ui:connection-off"
               phx-click="disconnect_inbound"
               phx-value-id={agent["id"]}
             />
@@ -294,7 +294,7 @@
                 :if={!host["enabled"]}
                 id={"agent-start-#{host["id"]}"}
                 label={gettext("Start %{name}", name: agent["name"])}
-                icon="play"
+                icon="ui:play"
                 phx-click="start"
                 phx-value-id={host["id"]}
               />
@@ -302,7 +302,7 @@
                 :if={host["enabled"]}
                 id={"agent-stop-#{host["id"]}"}
                 label={gettext("Stop %{name}", name: agent["name"])}
-                icon="stop"
+                icon="ui:stop"
                 phx-click="stop"
                 phx-value-id={host["id"]}
               />
@@ -310,7 +310,7 @@
                 :if={host["enabled"]}
                 id={"agent-reconnect-#{host["id"]}"}
                 label={gettext("Reconnect %{name}", name: agent["name"])}
-                icon="refresh"
+                icon="ui:refresh"
                 phx-click="reconnect"
                 phx-value-id={host["id"]}
               />
@@ -318,7 +318,7 @@
             <.agent_action
               id={"agent-remove-#{agent["id"]}"}
               label={gettext("Remove %{name}", name: agent["name"])}
-              icon="delete-outline"
+              icon="ui:trash"
               class="text-error"
               confirm={
                 gettext(

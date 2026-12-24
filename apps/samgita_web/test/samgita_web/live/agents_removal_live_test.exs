@@ -18,7 +18,8 @@ defmodule SamgitaWeb.AgentsRemovalLiveTest do
 
     assert has_element?(
              view,
-             trigger <> "[aria-describedby][interestfor] svg[aria-hidden=true] path"
+             trigger <>
+               "[aria-describedby][interestfor] svg[aria-hidden=true][data-icon='ui:trash']:not([data-icon-missing]) > *"
            )
 
     assert has_element?(

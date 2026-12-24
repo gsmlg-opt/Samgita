@@ -21,9 +21,11 @@ unrun; functional results and deletion of the old test do not close A11 or
 full compatibility gates. Earlier build/browser results belong to their
 recorded revisions and do not qualify this removal.
 
-The web UI uses Duskmoon Web 2.6.0 via `duskmoon_phoenix` on Hex and npm.
-Duskmoon Phoenix, Core CSS and React components share the same Web release.
-DuskmoonBundler has its own release series.
+The web UI uses the same DuskMoon Web release for Phoenix, Core CSS, React
+components and icons across [Hex](../mix.lock) and [npm](../package-lock.json).
+LiveView renders original `ui:*` icons with `dm_icon`. React passes individual
+`@duskmoon-dev/icons/ui/*` imports to `DmIcon`. DuskmoonBundler has its own
+release series.
 
 The Agents and GitHub console tables render their links, badges and action
 controls in LiveView. `SamgitaWeb.RecordGrid` enhances that table with the

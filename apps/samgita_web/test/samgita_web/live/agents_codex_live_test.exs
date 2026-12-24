@@ -83,12 +83,12 @@ defmodule SamgitaWeb.AgentsCodexLiveTest do
     assert has_element?(view, "#agents-list td[data-label='Address']", "mbp")
     refute has_element?(view, "#agent-error-trigger-#{host.id}")
     refute has_element?(view, "#agent-error-popover-#{host.id}")
-    assert_icon_action(view, "agent-stop-#{host.id}", "Stop Codex local")
-    assert_icon_action(view, "agent-reconnect-#{host.id}", "Reconnect Codex local")
+    assert_icon_action(view, "agent-stop-#{host.id}", "Stop Codex local", "ui:stop")
+    assert_icon_action(view, "agent-reconnect-#{host.id}", "Reconnect Codex local", "ui:refresh")
 
     view |> element("#agent-stop-#{host.id}") |> render_click()
     refute Repo.get!(CodexHost, host.id).enabled
-    assert_icon_action(view, "agent-start-#{host.id}", "Start Codex local")
+    assert_icon_action(view, "agent-start-#{host.id}", "Start Codex local", "ui:play")
 
     view |> element("#agent-start-#{host.id}") |> render_click()
     assert_receive {:fake_codex, :request, "initialize"}, 3_000
@@ -182,13 +182,14 @@ defmodule SamgitaWeb.AgentsCodexLiveTest do
     assert has_element?(view, ".agent-duplicate", "Same machine as Mac")
   end
 
-  defp assert_icon_action(view, id, label) do
+  defp assert_icon_action(view, id, label, icon) do
     selector = "#agents-list td[data-label='Actions'] button##{id}[aria-label='#{label}']"
     assert has_element?(view, selector, ~r/^\s*$/)
 
     assert has_element?(
              view,
-             selector <> "[aria-describedby][interestfor] svg[aria-hidden=true] path"
+             selector <>
+               "[aria-describedby][interestfor] svg[aria-hidden=true][data-icon='#{icon}']:not([data-icon-missing]) > *"
            )
   end
 end

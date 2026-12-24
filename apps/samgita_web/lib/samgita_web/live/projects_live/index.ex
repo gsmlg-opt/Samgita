@@ -140,8 +140,7 @@ defmodule SamgitaWeb.ProjectsLive.Index do
       </header>
       <p :if={@hosts == []} id="codex-workspaces-empty" class="text-on-surface-variant">
         No Codex machines yet. Add one on the
-        <.link navigate={~p"/agents"} class="text-primary">Agents</.link>
-        page.
+        <.link navigate={~p"/agents"} class="text-primary">Agents</.link> page.
       </p>
       <.dm_card :for={host <- @hosts} id={"codex-host-" <> host["id"]} variant="bordered">
         <:title>
@@ -186,11 +185,11 @@ defmodule SamgitaWeb.ProjectsLive.Index do
                   phx-value-project={project["id"]}
                   aria-expanded={to_string(MapSet.member?(@expanded, {host["id"], project["id"]}))}
                 >
-                  <.dm_mdi
+                  <.dm_icon
                     name={
                       if MapSet.member?(@expanded, {host["id"], project["id"]}),
-                        do: "chevron-down",
-                        else: "chevron-right"
+                        do: "ui:chevron-down",
+                        else: "ui:chevron-right"
                     }
                     class="h-5 w-5 text-on-surface-variant"
                   />
@@ -210,7 +209,7 @@ defmodule SamgitaWeb.ProjectsLive.Index do
                     navigate={~p"/sessions/#{host["id"]}/new?#{%{cwd: hd(project["roots"])}}"}
                     class="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-primary"
                   >
-                    <.dm_mdi name="plus" class="h-4 w-4" /> New session
+                    <.dm_icon name="ui:add" class="h-4 w-4" /> New session
                   </.link>
                   <%= case @sessions[{host["id"], project["id"]}] do %>
                     <% nil -> %>
@@ -226,7 +225,7 @@ defmodule SamgitaWeb.ProjectsLive.Index do
                           id={"codex-session-" <> session["id"]}
                           class="flex items-center gap-3"
                         >
-                          <.dm_mdi name="message-outline" class="h-4 w-4 text-on-surface-variant" />
+                          <.dm_icon name="ui:chat" class="h-4 w-4 text-on-surface-variant" />
                           <.link
                             navigate={~p"/sessions/#{host["id"]}/#{session["id"]}"}
                             class="truncate hover:underline"
