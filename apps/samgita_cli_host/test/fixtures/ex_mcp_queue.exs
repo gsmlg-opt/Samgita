@@ -1,5 +1,5 @@
 # Standalone candidate experiment, invoked explicitly outside the Mix project.
-Mix.install([{:ex_mcp, "1.8.2"}])
+Mix.install([{:ex_mcp, "~> 1.8"}])
 Logger.configure(level: :warning)
 alias ExMCP.ACP.Client
 
