@@ -4,7 +4,7 @@ defmodule SamgitaWeb.MixProject do
   def project do
     [
       app: :samgita_web,
-      version: "0.6.4",
+      version: "0.6.5",
       build_path: "../../_build",
       config_path: "../../config/config.exs",
       deps_path: "../../deps",

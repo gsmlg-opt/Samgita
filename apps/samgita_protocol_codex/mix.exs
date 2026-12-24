@@ -4,7 +4,7 @@ defmodule SamgitaProtocolCodex.MixProject do
   def project do
     [
       app: :samgita_protocol_codex,
-      version: "0.6.4",
+      version: "0.6.5",
       description:
         "Pinned Codex app-server schemas and lossless native wire validation for Elixir clients.",
       package: [
