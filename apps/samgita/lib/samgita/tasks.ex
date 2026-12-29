@@ -18,20 +18,35 @@ defmodule Samgita.Tasks do
         writable_project!(ctx)
         parent!(project_id, attrs["parent_task_id"], nil)
 
-        task = %Task{
-          project_id: project_id,
-          type: "task",
-          status: "pending",
-          state: "open",
-          adopted: true
-        }
-
-        task = task |> editable(attrs) |> validate_required([:title]) |> Commands.insert!()
-        Events.append!(project_id, "task.created", ctx, "task", task.id, %{}, current: task)
-        Projection.task(task)
+        case Samgita.IssuePilots.bind!(ctx, attrs) do
+          {source_id, nil} -> create_task!(ctx, attrs, source_id)
+          {_source_id, existing} -> Projection.task(existing)
+        end
       end
     )
   end
+
+  defp create_task!(ctx, attrs, source_id) do
+    task = %Task{
+      project_id: ctx.project.id,
+      pilot_source_id: source_id,
+      type: "task",
+      status: "pending",
+      state: "open",
+      adopted: true
+    }
+
+    task = task |> editable(attrs) |> validate_required([:title]) |> Commands.insert!()
+    data = pilot_fields(task, %{})
+    Events.append!(ctx.project.id, "task.created", ctx, "task", task.id, data, current: task)
+    Projection.task(task)
+  end
+
+  defp pilot_fields(%Task{pilot_source_id: nil}, data), do: data
+
+  defp pilot_fields(task, data),
+    do:
+      Map.merge(data, %{"pilot_source_id" => task.pilot_source_id, "task_version" => task.version})
 
   def update(principal, project_id, id, attrs) do
     attrs = Params.strings(attrs)
@@ -45,6 +60,11 @@ defmodule Samgita.Tasks do
         writable_project!(ctx)
         task = lock!(project_id, id)
         Commands.expect!(task, attrs)
+
+        if task.pilot_source_id || Map.has_key?(attrs, "pilot") ||
+             Map.has_key?(attrs, "pilot_source_id"),
+           do: Commands.fail!(:invalid, %{reason: "pilot_task_frozen"})
+
         preserve_parent!(task, attrs)
         previous = task
         if task.state in ~w(in_progress accepted), do: Commands.fail!(:invalid_transition)
@@ -107,11 +127,12 @@ defmodule Samgita.Tasks do
 
     Commands.read(principal, project_id, @read_roles, fn _ctx ->
       query =
-        from t in Task,
+        from(t in Task,
           where: t.project_id == ^project_id,
           order_by: [desc: t.inserted_at, asc: t.id],
           limit: ^limit,
           offset: ^offset
+        )
 
       tasks = query |> assignee_filter(Params.strings(params)) |> Repo.all()
 
@@ -163,13 +184,14 @@ defmodule Samgita.Tasks do
   def decide(principal, project_id, id, attrs) do
     attrs = Params.strings(attrs)
 
-    Commands.run(
-      principal,
-      project_id,
-      attrs,
-      [operation: "task.decide:" <> to_string(id), roles: ["reviewer"]],
-      fn ctx -> decide_task!(ctx, project_id, id, attrs) end
-    )
+    opts = [operation: "task.decide:" <> to_string(id), roles: ["reviewer"]]
+
+    with {:ok, :missing} <- Commands.replay(principal, project_id, attrs, opts),
+         {:ok, evidence} <- Samgita.PilotReview.prepare(principal, project_id, id, attrs) do
+      Commands.run(principal, project_id, attrs, opts, fn ctx ->
+        decide_task!(ctx, project_id, id, attrs, evidence)
+      end)
+    end
   end
 
   def add_artifact(principal, project_id, id, attrs) do
@@ -274,12 +296,17 @@ defmodule Samgita.Tasks do
        do: Commands.fail!(:invalid_transition)
 
     if Repo.exists?(
-         from a in TaskAttempt, where: a.task_id == ^task.id and a.state in ["leased", "running"]
+         from(a in TaskAttempt, where: a.task_id == ^task.id and a.state in ["leased", "running"])
        ),
        do: Commands.fail!(:invalid_transition)
 
     assignee = attrs["assignee_agent_id"]
-    if assignee, do: assignable!(project_id, assignee, task)
+
+    if assignee do
+      Samgita.IssuePilots.require_assignee!(ctx, task, assignee)
+      assignable!(project_id, assignee, task)
+    end
+
     previous = task
 
     task =
@@ -297,10 +324,10 @@ defmodule Samgita.Tasks do
       ctx,
       "task",
       task.id,
-      %{
+      pilot_fields(task, %{
         "assignee_agent_id" => assignee,
         "previous_assignee_agent_id" => previous.assignee_agent_id
-      },
+      }),
       previous: previous,
       current: task
     )
@@ -385,7 +412,7 @@ defmodule Samgita.Tasks do
     Projection.task(task)
   end
 
-  defp decide_task!(ctx, project_id, id, attrs) do
+  defp decide_task!(ctx, project_id, id, attrs, evidence) do
     writable_project!(ctx)
     task = lock!(project_id, id)
     Commands.expect!(task, attrs)
@@ -399,13 +426,16 @@ defmodule Samgita.Tasks do
 
     validate_verdict!(kind, verdict)
 
-    if kind == "acceptance" && verdict == "approve", do: require_review!(task, id)
-
     attempt = latest_attempt(task.id)
     # Separation of duties (design §10): the Agent whose Attempt submitted the
     # Task for review cannot review or accept it. Operators are exempt.
     if ctx.principal.kind == :agent && attempt && attempt.agent_id == ctx.principal.agent_id,
       do: Commands.fail!(:forbidden, %{reason: "own_submission"})
+
+    checked = Samgita.PilotReview.decision!(ctx, task, attempt, verdict, evidence)
+    if kind == "acceptance" && verdict == "approve", do: require_review!(task, id, checked)
+    metadata = %{"task_version" => task.version}
+    metadata = if checked, do: Map.put(metadata, "pilot", checked), else: metadata
 
     decision = %DecisionRecord{
       project_id: project_id,
@@ -415,7 +445,7 @@ defmodule Samgita.Tasks do
       kind: kind,
       verdict: verdict,
       summary: attrs["summary"],
-      metadata: %{"task_version" => task.version}
+      metadata: metadata
     }
 
     decision =
@@ -515,7 +545,7 @@ defmodule Samgita.Tasks do
        do: Commands.fail!(:invalid)
   end
 
-  defp require_review!(task, id) do
+  defp require_review!(task, id, checked) do
     review =
       Repo.one(
         from d in DecisionRecord,
@@ -525,7 +555,8 @@ defmodule Samgita.Tasks do
       )
 
     if !review || review.verdict != "approve" ||
-         review.metadata["task_version"] != task.version - 1,
+         review.metadata["task_version"] != task.version - 1 ||
+         (checked && get_in(review.metadata, ["pilot", "revision"]) != checked["revision"]),
        do: Commands.fail!(:invalid_transition)
   end
 
@@ -559,8 +590,9 @@ defmodule Samgita.Tasks do
     if Map.has_key?(attrs, "parent_task_id") && attrs["parent_task_id"] != task.parent_task_id &&
          (!task.adopted || Map.has_key?(task.migration_metadata || %{}, "source_updated_at") ||
             Repo.exists?(
-              from m in Samgita.Domain.MigrationMapping,
+              from(m in Samgita.Domain.MigrationMapping,
                 where: m.source_table == "tasks" and m.source_id == ^task.id
+              )
             )) do
       Commands.fail!(:invalid, %{
         fields: ["parent_task_id"],
@@ -592,7 +624,7 @@ defmodule Samgita.Tasks do
     if !Params.uuid?(id), do: Commands.fail!(:not_found)
 
     Repo.one(
-      from t in Task, where: t.id == ^id and t.project_id == ^project_id, lock: "FOR UPDATE"
+      from(t in Task, where: t.id == ^id and t.project_id == ^project_id, lock: "FOR UPDATE")
     ) || Commands.fail!(:not_found)
   end
 
@@ -608,6 +640,7 @@ defmodule Samgita.Tasks do
       do: Commands.fail!(:invalid, %{field: "parent_task_id"})
 
     parent = scoped!(project_id, parent_id)
+    if parent.pilot_source_id, do: Commands.fail!(:invalid, %{field: "parent_task_id"})
     walk_parent!(project_id, parent.parent_task_id, MapSet.put(seen, parent_id), child)
   end
 
@@ -626,9 +659,10 @@ defmodule Samgita.Tasks do
       true ->
         edge_ids =
           Repo.all(
-            from d in "task_dependencies",
+            from(d in "task_dependencies",
               where: d.task_id == type(^task.id, :binary_id),
               select: type(d.depends_on_id, :binary_id)
+            )
           )
 
         if Enum.sort(edge_ids) != Enum.sort(task.depends_on_ids || []),
@@ -745,7 +779,7 @@ defmodule Samgita.Tasks do
   defp latest_attempt(task_id),
     do:
       Repo.one(
-        from a in TaskAttempt, where: a.task_id == ^task_id, order_by: [desc: a.number], limit: 1
+        from(a in TaskAttempt, where: a.task_id == ^task_id, order_by: [desc: a.number], limit: 1)
       )
 
   defp nonempty?(value),

@@ -220,6 +220,7 @@ defmodule Samgita.Management do
         "task" => Projection.task(task),
         "project" => Projection.project(ctx.project),
         "current_review_approved" => approved_review?(review, task),
+        "pilot_summary" => Samgita.PilotReview.summary(task),
         "attempts" =>
           Repo.all(
             from(a in attempts,

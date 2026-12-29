@@ -48,7 +48,7 @@ defmodule Samgita.GitHub.Payload do
          kind: kind,
          resource_id: result.resource_id,
          occurred_at: result.external_updated_at,
-         facts: facts,
+         facts: trigger_facts(kind, facts, payload),
          untrusted_input: result.untrusted_input
        }}
     else
@@ -69,6 +69,7 @@ defmodule Samgita.GitHub.Payload do
         |> Map.put("kind", kind)
         |> Map.put("resource_id", resource_id)
         |> Map.put("external_id", external_id)
+        |> evidence(kind, item)
 
       {:ok,
        %{
@@ -112,6 +113,43 @@ defmodule Samgita.GitHub.Payload do
   end
 
   defp comment_parent(_, _, facts), do: {:ok, facts}
+
+  # Missing or malformed optional evidence must not prevent recording the event.
+  # In particular, an issue may carry labels whose IDs could not be established.
+  # Never treat their display names as a substitute.
+  defp trigger_facts("issue", facts, payload) do
+    facts
+    |> put_id("sender_id", payload["sender"])
+    |> put_id("label_id", payload["label"])
+  end
+
+  defp trigger_facts(_, facts, _), do: facts
+
+  defp evidence(facts, "issue", %{"labels" => labels})
+       when is_list(labels) and length(labels) <= 100 do
+    ids = Enum.map(labels, &nested_id/1)
+
+    if Enum.all?(ids, &match?({:ok, _}, &1)),
+      do: Map.put(facts, "label_ids", Enum.sort(Enum.map(ids, &elem(&1, 1)))),
+      else: facts
+  end
+
+  defp evidence(facts, "workflow_run", item) do
+    facts
+    |> put_id("head_repository_id", item["head_repository"])
+    |> put_id("workflow_id", %{"id" => item["workflow_id"]})
+    |> put_id("run_attempt", %{"id" => item["run_attempt"]})
+    |> put_id("run_number", %{"id" => item["run_number"]})
+  end
+
+  defp evidence(facts, _, _), do: facts
+
+  defp put_id(facts, key, object) do
+    case nested_id(object) do
+      {:ok, id} -> Map.put(facts, key, id)
+      _ -> facts
+    end
+  end
 
   defp metadata(item) do
     validators = [
@@ -252,7 +290,7 @@ defmodule Samgita.GitHub.Payload do
     with {:ok, ref} <- text(value["ref"], 255),
          false <- Regex.match?(~r/[\x00-\x20\x7f]/, ref),
          {:ok, head_sha} <- sha(value["sha"]) do
-      {:ok, %{"ref" => ref, "sha" => head_sha}}
+      {:ok, put_id(%{"ref" => ref, "sha" => head_sha}, "repository_id", value["repo"])}
     else
       _ -> {:error, :invalid_payload}
     end

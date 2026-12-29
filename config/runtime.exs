@@ -4,6 +4,37 @@ config :samgita,
        :cli_providers_enabled,
        System.get_env("SAMGITA_CLI_PROVIDERS_ENABLED", "true") == "true"
 
+secrethub_refs =
+  if json = System.get_env("SAMGITA_SECRETHUB_REFS") do
+    with {:ok, scopes} when is_map(scopes) and map_size(scopes) > 0 <- Jason.decode(json),
+         true <-
+           Enum.all?(scopes, fn {scope, refs} ->
+             scope in ~w(api_keys agent_credentials github_secrets event_credentials codex_host_secrets) and
+               is_map(refs) and map_size(refs) in 1..128 and
+               Enum.all?(refs, fn
+                 {name, %{"path" => path, "field" => field} = ref} ->
+                   name != "" and
+                     (scope != "agent_credentials" or match?({:ok, ^name}, Ecto.UUID.cast(name))) and
+                     is_binary(path) and path != "" and is_binary(field) and
+                     field != "" and
+                     Enum.all?(Map.keys(ref), &(&1 in ~w(path field version))) and
+                     (not Map.has_key?(ref, "version") or
+                        (is_integer(ref["version"]) and ref["version"] > 0))
+
+                 _ ->
+                   false
+               end)
+           end) do
+      scopes
+    else
+      _ -> raise "SAMGITA_SECRETHUB_REFS requires nonempty scoped SecretHub references"
+    end
+  else
+    %{}
+  end
+
+config :samgita, :secrethub_refs, secrethub_refs
+
 api_keys =
   System.get_env("SAMGITA_API_KEYS", "")
   |> String.split(",", trim: true)
@@ -169,7 +200,9 @@ end
 if config_env() == :prod do
   database_url = System.get_env("DATABASE_URL") || raise "DATABASE_URL is required"
   secret_key_base = System.get_env("SECRET_KEY_BASE") || raise "SECRET_KEY_BASE is required"
-  if api_keys == [], do: raise("SAMGITA_API_KEYS must contain at least one API key")
+
+  if api_keys == [] and not Map.has_key?(secrethub_refs, "api_keys"),
+    do: raise("Configure api_keys in SAMGITA_SECRETHUB_REFS or supply SAMGITA_API_KEYS")
 
   config :samgita, Samgita.Repo,
     url: database_url,
@@ -182,4 +215,14 @@ if config_env() == :prod do
     url: [host: host, port: 443, scheme: "https"],
     http: [ip: {0, 0, 0, 0, 0, 0, 0, 0}, port: String.to_integer(System.get_env("PORT", "4870"))],
     secret_key_base: secret_key_base
+end
+
+if json = System.get_env("SAMGITA_ISSUE_PILOTS") do
+  case Jason.decode(json) do
+    {:ok, mappings} when is_map(mappings) ->
+      config :samgita, :issue_pilots, mappings
+
+    _ ->
+      raise "SAMGITA_ISSUE_PILOTS requires a JSON object keyed by mapping ID"
+  end
 end

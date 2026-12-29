@@ -32,7 +32,14 @@ defmodule SamgitaWeb.TasksLive.Show do
            socket.assigns.params
          ) do
       {:ok, page} ->
-        socket = assign(socket, page: page, load_error: nil, page_title: page["task"]["title"])
+        socket =
+          assign(socket,
+            page: page,
+            pilot_check: nil,
+            load_error: nil,
+            page_title: page["task"]["title"]
+          )
+
         if reset, do: assign(socket, forms: forms(page["task"]), errors: %{}), else: socket
 
       {:error, error} ->
@@ -62,6 +69,39 @@ defmodule SamgitaWeb.TasksLive.Show do
   end
 
   @impl true
+  def handle_event("check_pilot", _, socket) do
+    task = socket.assigns.page["task"]
+    project_id = socket.assigns.project_id
+    attrs = %{"expected_version" => task["version"], "verdict" => "approve"}
+
+    if task["pilot"] && reviewable?(task) do
+      {:noreply,
+       assign_async(socket, :pilot_check, fn ->
+         status =
+           case Samgita.PilotReview.prepare(Principal.operator(), project_id, task["id"], attrs) do
+             {:ok, %{"revision" => revision, "checked_at" => time}} ->
+               %{id: task["id"], version: task["version"], time: time, run: revision, error: nil}
+
+             {:error, error} ->
+               %{
+                 id: task["id"],
+                 version: task["version"],
+                 time: DateTime.utc_now(),
+                 run: error.details[:run],
+                 error: error.details[:reason] || error.code
+               }
+
+             _ ->
+               nil
+           end
+
+         {:ok, %{pilot_check: status}}
+       end)}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_event("toggle_section", %{"name" => name}, socket)
       when name in ~w(task transition artifact) do
     expanded = socket.assigns.expanded
@@ -154,6 +194,56 @@ defmodule SamgitaWeb.TasksLive.Show do
   defp outcome_summary(_), do: nil
   defp max_total(page), do: page["totals"] |> Map.values() |> Enum.max(fn -> 0 end)
 
+  attr :task, :map, required: true
+  attr :summary, :map, required: true
+  attr :pilot_check, :any, default: nil
+
+  def pilot_card(assigns) do
+    ~H"""
+    <.dm_card id="pilot-evidence">
+      <:title>Issue and delivery evidence</:title>
+      <% issue = @summary["issue"] %>
+      <a href={"https://github.com/#{issue["repository"]}/issues/#{issue["issue_number"]}"} class="text-primary">
+        {issue["repository"]} #{issue["issue_number"]}
+      </a>
+      <p>Issue snapshot {@summary["issue_version"]} · {issue["base_ref"]}</p>
+      <p class="break-all">Base {issue["base_sha"]} · Workflow {issue["workflow_id"]}</p>
+      <p :if={@summary["hold"]} class="text-warning">On hold · {@summary["hold"]}</p>
+      <div :if={@summary["delivery"]} class="space-y-2">
+        <% change = @summary["delivery"] %>
+        <a href={change["url"]} class="text-primary">Pull request #{change["pr_number"]}</a>
+        <p class="break-all">Head {change["head_sha"]} · Attempt {@summary["attempt"]}</p>
+        <p class="break-words">Reported tests · {change["tests"]["command"]} · {change["tests"]["summary"]}</p>
+        <p class="break-all text-sm">Tested tree {change["tests"]["tree_sha"]}</p>
+        <details>
+          <summary>Test exit codes and log digests</summary>
+          <p :for={stage <- ~w(baseline regression suite)} class="break-all text-sm">
+            {stage} · exit {change["tests"][stage]["exit_code"]} · SHA-256 {change["tests"][stage]["log_sha256"]}
+          </p>
+        </details>
+        <button :if={reviewable?(@task)} class="btn btn-outline" type="button" phx-click="check_pilot">
+          Check current PR and CI
+        </button>
+        <p :if={reviewable?(@task)} class="text-sm">Each approval rechecks GitHub. A different revision or run requires a new review.</p>
+        <.async_result :if={@pilot_check} :let={result} assign={@pilot_check}>
+          <:loading>Checking GitHub…</:loading>
+          <:failed :let={_reason}>Could not check GitHub.</:failed>
+          <div :if={result && result.id == @task["id"] && result.version == @task["version"]}>
+            <p :if={result.error} class="text-warning">Waiting · {result.error} · {result.time}</p>
+            <p :if={result.run}>
+              <a href={"https://github.com/#{issue["repository"]}/actions/runs/#{result.run["run_id"]}/attempts/#{result.run["run_attempt"]}"} class="text-primary">
+                {if result.error, do: "Inspect", else: "Passed"} · Run {result.run["run_id"]} · Attempt {result.run["run_attempt"]}
+              </a>
+              · {result.time}
+            </p>
+          </div>
+        </.async_result>
+      </div>
+      <p :if={!@summary["delivery"]}>Waiting for submission and matching test evidence.</p>
+    </.dm_card>
+    """
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -169,6 +259,12 @@ defmodule SamgitaWeb.TasksLive.Show do
             {@task_id}
           </p><.link href={~p"/projects/#{@project_id}/tasks/#{@task_id}"} class="text-primary">Refresh persisted state</.link>
         </header>
+        <.pilot_card
+          :if={@page["pilot_summary"]}
+          task={@page["task"]}
+          summary={@page["pilot_summary"]}
+          pilot_check={@pilot_check}
+        />
         <.dm_alert :if={@page["task"]["execution_hold"]} variant="warning" id="task-hold">
           Execution hold: remote effects need explicit resolution. A management transition does not resolve them.
         </.dm_alert>
@@ -275,6 +371,14 @@ defmodule SamgitaWeb.TasksLive.Show do
             <ul id="task-decisions" class="mt-4 space-y-3">
               <li :for={d <- @page["decisions"]}>
                 {d["kind"]}: {d["verdict"]} · {d["summary"]} · {d["inserted_at"]}
+                <p :if={d["metadata"]["pilot"]} class="break-all text-sm">
+                  <% stamp = d["metadata"]["pilot"] %>
+                  <% revision = stamp["revision"] %>
+                  Checked {stamp["checked_at"]} · {revision["head_sha"]}
+                  <a class="text-primary" href={"https://github.com/#{@page["pilot_summary"]["issue"]["repository"]}/actions/runs/#{revision["run_id"]}/attempts/#{revision["run_attempt"]}"}>
+                    Run {revision["run_id"]} · Attempt {revision["run_attempt"]}
+                  </a>
+                </p>
               </li>
             </ul>
           </.dm_card>

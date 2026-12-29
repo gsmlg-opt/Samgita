@@ -337,8 +337,8 @@ defmodule Samgita.CodexHosts.Connection do
   defp token(nil), do: {:ok, nil}
 
   defp token(reference) do
-    case Application.get_env(:samgita, :codex_host_secrets, %{}) do
-      %{^reference => value} when is_binary(value) and byte_size(value) in 1..8192 ->
+    case Samgita.Credentials.resolve(:codex_host_secrets, reference) do
+      value when is_binary(value) and byte_size(value) in 1..8192 ->
         if String.contains?(value, ["\r", "\n"]),
           do: {:error, :credential_unavailable},
           else: {:ok, value}

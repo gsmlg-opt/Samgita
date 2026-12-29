@@ -28,6 +28,7 @@ defmodule Samgita.MixProject do
       {:samgita_protocol, path: "../samgita_protocol"},
       {:samgita_protocol_websocket, path: "../samgita_protocol_websocket"},
       {:samgita_codex_driver, path: "../samgita_codex_driver"},
+      {:secrethub_sdk, "~> 1.0.0-rc.43"},
       {:ecto_sql, "~> 3.15"},
       {:postgrex, "~> 0.23"},
       {:phoenix_pubsub, "~> 2.4"},

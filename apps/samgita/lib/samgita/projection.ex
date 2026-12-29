@@ -33,6 +33,7 @@ defmodule Samgita.Projection do
       r,
       ~w(id project_id parent_task_id title description state version adopted execution_hold required_capabilities assignee_agent_id assigned_at accepted_at inserted_at updated_at)a
     )
+    |> with_pilot(r)
     |> Map.put(
       "legacy",
       if(!r.adopted || r.migration_metadata != %{},
@@ -41,6 +42,11 @@ defmodule Samgita.Projection do
       )
     )
   end
+
+  defp with_pilot(fields, %{pilot_source_id: id} = task) when is_binary(id),
+    do: Map.put(fields, "pilot", Samgita.IssuePilots.for_task(task))
+
+  defp with_pilot(fields, _), do: fields
 
   def attempt(r),
     do:

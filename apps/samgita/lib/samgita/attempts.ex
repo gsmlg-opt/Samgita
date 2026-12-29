@@ -29,6 +29,7 @@ defmodule Samgita.Attempts do
     Commands.expect!(task, attrs)
 
     validate_claim_task!(ctx, task)
+    Samgita.IssuePilots.require_active!(ctx, task)
     # Only the explicitly assigned executor may claim (design §10).
     if task.assignee_agent_id != ctx.principal.agent_id, do: Commands.fail!(:invalid_transition)
 
@@ -117,6 +118,8 @@ defmodule Samgita.Attempts do
       if ctx.project.state != "active", do: Commands.fail!(:invalid_transition)
       owner!(ctx, attempt, attrs["proof"])
 
+      Samgita.IssuePilots.require_active!(ctx, task)
+
       if attempt.state != "leased" || task.state != "open" || expired?(attempt.start_deadline),
         do: Commands.fail!(:ownership_lost)
 
@@ -187,9 +190,10 @@ defmodule Samgita.Attempts do
 
       attempt =
         Repo.one(
-          from a in TaskAttempt,
+          from(a in TaskAttempt,
             where:
               a.project_id == ^project_id and a.id == ^id and a.state in ["succeeded", "failed"]
+          )
         ) || Commands.fail!(:not_found)
 
       Projection.attempt_report(attempt)
@@ -208,6 +212,7 @@ defmodule Samgita.Attempts do
       resolved = attrs["effects_resolved"]
 
       known_effects_resolved!(attempt.id, resolved)
+      Samgita.PilotReview.validate_submission!(task, attempt, attrs)
 
       previous = attempt
 
@@ -315,7 +320,7 @@ defmodule Samgita.Attempts do
 
       held =
         Repo.exists?(
-          from a in TaskAttempt, where: a.task_id == ^task.id and not a.effects_resolved
+          from(a in TaskAttempt, where: a.task_id == ^task.id and not a.effects_resolved)
         )
 
       current_task =
@@ -408,7 +413,7 @@ defmodule Samgita.Attempts do
     if !Params.uuid?(id), do: Commands.fail!(:not_found)
 
     Repo.one(
-      from t in Task, where: t.project_id == ^project_id and t.id == ^id, lock: "FOR UPDATE"
+      from(t in Task, where: t.project_id == ^project_id and t.id == ^id, lock: "FOR UPDATE")
     ) || Commands.fail!(:not_found)
   end
 

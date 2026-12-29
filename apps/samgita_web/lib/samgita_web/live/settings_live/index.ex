@@ -7,7 +7,8 @@ defmodule SamgitaWeb.SettingsLive.Index do
     {"appearance", "Appearance"},
     {"hosts", "Hosts"},
     {"proxies", "Proxies"},
-    {"github", "GitHub"}
+    {"github", "GitHub"},
+    {"secrethub", "SecretHub"}
   ]
   @keys Enum.map(@sections, &elem(&1, 0))
   @repository_page_size 25
@@ -19,6 +20,7 @@ defmodule SamgitaWeb.SettingsLive.Index do
      |> assign(
        page_title: "Settings",
        sections: @sections,
+       managed_scopes: Samgita.Credentials.managed_scopes(),
        section: "appearance",
        github_subscribed: false
      )

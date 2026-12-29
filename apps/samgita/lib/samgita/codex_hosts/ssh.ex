@@ -250,8 +250,8 @@ defmodule Samgita.CodexHosts.Ssh do
   defp key(nil), do: {:ok, nil}
 
   defp key(reference) do
-    case Application.get_env(:samgita, :codex_host_secrets, %{}) do
-      %{^reference => value} when is_binary(value) and byte_size(value) in 1..65_536 ->
+    case Samgita.Credentials.resolve(:codex_host_secrets, reference) do
+      value when is_binary(value) and byte_size(value) in 1..65_536 ->
         {:ok, value}
 
       _ ->

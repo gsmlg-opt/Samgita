@@ -6,6 +6,7 @@ defmodule Samgita.Domain.Task do
 
   schema "tasks" do
     field :project_id, :binary_id
+    field :pilot_source_id, :binary_id
     field :parent_task_id, :binary_id
     field :type, :string
     field :priority, :integer, default: 10

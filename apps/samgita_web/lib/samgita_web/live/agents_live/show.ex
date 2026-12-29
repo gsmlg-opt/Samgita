@@ -119,7 +119,7 @@ defmodule SamgitaWeb.AgentsLive.Show do
   def handle_event("put_credential", %{"credential" => params}, socket) do
     attrs =
       params
-      |> Map.take(~w(command_id expected_version credential reference expires_at))
+      |> Map.take(~w(command_id expected_version credential reference expires_at provider))
       |> Components.version_attrs()
 
     attrs = if attrs["expires_at"] in [nil, ""], do: Map.delete(attrs, "expires_at"), else: attrs

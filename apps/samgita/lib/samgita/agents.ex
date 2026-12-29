@@ -170,24 +170,49 @@ defmodule Samgita.Agents do
   def put_credential(principal, id, attrs) do
     attrs = Params.strings(attrs)
 
+    opts = [operation: "credential.put:" <> to_string(id), agent_ids: [id]]
+
+    cond do
+      Samgita.Credentials.managed_agent?(id) ->
+        with :operator <- principal.kind,
+             "secrethub" <- attrs["provider"],
+             false <- Map.has_key?(attrs, "credential"),
+             {:ok, :missing} <- Commands.replay(principal, nil, attrs, opts),
+             {:ok, value} when is_binary(value) <- Samgita.Credentials.agent_secret(id) do
+          register_credential(principal, id, attrs, opts, value, "secrethub:" <> id)
+        else
+          {:ok, receipt} -> {:ok, receipt}
+          {:error, _} = error -> error
+          :unavailable -> {:error, Error.new(:invalid, %{reason: "credential_unavailable"})}
+          _ -> {:error, Error.new(:invalid, %{field: "provider"})}
+        end
+
+      not is_nil(attrs["provider"]) ->
+        {:error, Error.new(:invalid, %{field: "provider"})}
+
+      true ->
+        register_credential(principal, id, attrs, opts, attrs["credential"], attrs["reference"])
+    end
+  end
+
+  defp register_credential(principal, id, attrs, opts, credential, reference) do
     Commands.run(
       principal,
       nil,
       attrs,
-      [operation: "credential.put:" <> to_string(id), agent_ids: [id]],
+      opts,
       fn ctx ->
         Commands.operator!(principal)
         agent = Repo.get(Agent, id) || Commands.fail!(:not_found)
         Commands.expect!(agent, attrs)
         require_current!(agent)
-        credential = attrs["credential"]
 
         if !is_binary(credential) || byte_size(credential) < 32 || byte_size(credential) > 4096,
           do: Commands.fail!(:invalid, %{field: "credential"})
 
         changeset =
           %AgentCredential{}
-          |> cast(attrs, [:reference, :expires_at])
+          |> cast(Map.put(attrs, "reference", reference), [:reference, :expires_at])
           |> validate_length(:reference, max: 512)
           |> put_change(:agent_id, id)
           |> put_change(:digest, :crypto.hash(:sha256, credential))
@@ -426,9 +451,10 @@ defmodule Samgita.Agents do
       %AgentCredential{revoked_at: nil} = c ->
         a = Repo.get(Agent, c.agent_id)
 
-        if a && a.enabled && !Commands.expired?(c.expires_at),
-          do: {:ok, %Principal{kind: :agent, agent_id: a.id, credential_id: c.id}},
-          else: {:error, Error.new(:unauthorized)}
+        if a && a.enabled && !Commands.expired?(c.expires_at) &&
+             Samgita.Credentials.current_agent?(c),
+           do: {:ok, %Principal{kind: :agent, agent_id: a.id, credential_id: c.id}},
+           else: {:error, Error.new(:unauthorized)}
 
       _ ->
         {:error, Error.new(:unauthorized)}

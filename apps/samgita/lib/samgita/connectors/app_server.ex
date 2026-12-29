@@ -125,7 +125,7 @@ defmodule Samgita.Connectors.AppServer do
   end
 
   defp credential(%{credential_ref: reference}) when is_binary(reference) do
-    token = Application.get_env(:samgita, :event_credentials, %{})[reference]
+    token = Samgita.Credentials.resolve(:event_credentials, reference)
 
     if is_binary(token) && byte_size(token) in 1..8192 && !String.contains?(token, ["\r", "\n"]),
       do: {:ok, token},
