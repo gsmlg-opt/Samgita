@@ -4,7 +4,9 @@
   <div :if={@detail} class="space-y-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 id="agent-title" class="text-3xl font-bold">{@detail["agent"]["name"]}</h1>
+        <h1 id="agent-title" class="text-3xl font-bold">
+          <Components.agent_name agent={@detail["agent"]} variant="mark" />
+        </h1>
         <p class="text-on-surface-variant">
           {if @codex_host,
             do:

@@ -283,6 +283,47 @@ defmodule SamgitaWeb.AgentsLiveTest do
     assert length(grid_row_ids(view)) == 10
   end
 
+  test "Agent names show the registered implementation's brand in the grid and detail", %{
+    conn: conn
+  } do
+    sigma = agent_fixture(%{"name" => "Build runner", "implementation" => " Sigma "})
+    synapsis = agent_fixture(%{"name" => "Coordinator", "implementation" => "synapsis"})
+    name_only = agent_fixture(%{"name" => "Sigma"})
+    other = agent_fixture(%{"name" => "Synapsis", "implementation" => "synapsis-proxy"})
+
+    codex =
+      agent_fixture(%{
+        "name" => "Local Codex",
+        "implementation" => "sigma",
+        "runtime_driver" => "codex",
+        "runtime_version" => SamgitaProtocolCodex.source()["version"]
+      })
+
+    {:ok, list, _} = live(conn, ~p"/agents")
+
+    for {agent, brand} <- [{sigma, "Sigma"}, {synapsis, "Synapsis"}] do
+      link = "#agents-list a[data-grid-row-id='#{agent["id"]}']"
+      icon = "svg[data-icon='brand:#{String.downcase(brand)}'][aria-label='#{brand}']"
+      assert has_element?(list, link, agent["name"])
+      assert has_element?(list, "#{link} #{icon}[data-icon-variant='small']")
+      assert has_element?(list, "#{link} #{icon}[data-icon-variant='reversed']")
+
+      {:ok, detail, _} = live(conn, ~p"/agents/#{agent["id"]}")
+      assert has_element?(detail, "#agent-title", agent["name"])
+      assert has_element?(detail, "#agent-title #{icon}[data-icon-variant='mark']")
+      assert has_element?(detail, "#agent-title #{icon}[data-icon-variant='reversed']")
+      refute has_element?(detail, "[data-icon-missing]")
+    end
+
+    for agent <- [name_only, other, codex] do
+      link = "#agents-list a[data-grid-row-id='#{agent["id"]}']"
+      assert has_element?(list, link, agent["name"])
+      refute has_element?(list, "#{link} svg")
+    end
+
+    refute has_element?(list, "[data-icon-missing]")
+  end
+
   defp grid_row_ids(view) do
     view
     |> element("#agents-list")

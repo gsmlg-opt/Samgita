@@ -213,7 +213,7 @@
       >
         <:col :let={agent} label={gettext("Name")} label_class="record-grid-pin">
           <.dm_link navigate={~p"/agents/#{agent["id"]}"} data-grid-row-id={agent["id"]}>
-            {agent["name"]}
+            <Components.agent_name agent={agent} />
           </.dm_link>
         </:col>
         <:col :let={agent} label={gettext("Type")}>

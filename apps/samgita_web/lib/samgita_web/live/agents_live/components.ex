@@ -1,6 +1,44 @@
 defmodule SamgitaWeb.AgentsLive.Components do
   use SamgitaWeb, :html
 
+  attr :agent, :map, required: true
+  attr :variant, :string, values: ~w(small mark), default: "small"
+
+  def agent_name(assigns) do
+    assigns = assign(assigns, :brand, agent_brand(assigns.agent))
+
+    ~H"""
+    <.dm_icon
+      :for={variant <- [@variant, "reversed"]}
+      :if={@brand}
+      name={@brand.icon}
+      label={@brand.label}
+      variant={variant}
+      class={[
+        "align-middle",
+        if(@variant == "small", do: "size-5", else: "size-9"),
+        if(variant == "reversed",
+          do: "hidden in-data-[theme=moonlight]:inline-block",
+          else: "inline-block in-data-[theme=moonlight]:hidden"
+        )
+      ]}
+    />
+    {@agent["name"]}
+    """
+  end
+
+  defp agent_brand(%{"runtime_driver" => "codex"}), do: nil
+
+  defp agent_brand(%{"implementation" => label}) when is_binary(label) do
+    case label |> String.trim() |> String.downcase() do
+      "sigma" -> %{icon: "brand:sigma", label: "Sigma"}
+      "synapsis" -> %{icon: "brand:synapsis", label: "Synapsis"}
+      _ -> nil
+    end
+  end
+
+  defp agent_brand(_), do: nil
+
   attr :form, Phoenix.HTML.Form, required: true
 
   def agent_fields(assigns) do
