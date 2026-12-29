@@ -212,6 +212,7 @@ defmodule Samgita.Attempts do
       resolved = attrs["effects_resolved"]
 
       known_effects_resolved!(attempt.id, resolved)
+      Samgita.PilotReview.validate_submission!(task, attempt, attrs)
 
       previous = attempt
 

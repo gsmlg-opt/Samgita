@@ -184,13 +184,14 @@ defmodule Samgita.Tasks do
   def decide(principal, project_id, id, attrs) do
     attrs = Params.strings(attrs)
 
-    Commands.run(
-      principal,
-      project_id,
-      attrs,
-      [operation: "task.decide:" <> to_string(id), roles: ["reviewer"]],
-      fn ctx -> decide_task!(ctx, project_id, id, attrs) end
-    )
+    opts = [operation: "task.decide:" <> to_string(id), roles: ["reviewer"]]
+
+    with {:ok, :missing} <- Commands.replay(principal, project_id, attrs, opts),
+         {:ok, evidence} <- Samgita.PilotReview.prepare(principal, project_id, id, attrs) do
+      Commands.run(principal, project_id, attrs, opts, fn ctx ->
+        decide_task!(ctx, project_id, id, attrs, evidence)
+      end)
+    end
   end
 
   def add_artifact(principal, project_id, id, attrs) do
@@ -411,7 +412,7 @@ defmodule Samgita.Tasks do
     Projection.task(task)
   end
 
-  defp decide_task!(ctx, project_id, id, attrs) do
+  defp decide_task!(ctx, project_id, id, attrs, evidence) do
     writable_project!(ctx)
     task = lock!(project_id, id)
     Commands.expect!(task, attrs)
@@ -425,13 +426,16 @@ defmodule Samgita.Tasks do
 
     validate_verdict!(kind, verdict)
 
-    if kind == "acceptance" && verdict == "approve", do: require_review!(task, id)
-
     attempt = latest_attempt(task.id)
     # Separation of duties (design §10): the Agent whose Attempt submitted the
     # Task for review cannot review or accept it. Operators are exempt.
     if ctx.principal.kind == :agent && attempt && attempt.agent_id == ctx.principal.agent_id,
       do: Commands.fail!(:forbidden, %{reason: "own_submission"})
+
+    checked = Samgita.PilotReview.decision!(ctx, task, attempt, verdict, evidence)
+    if kind == "acceptance" && verdict == "approve", do: require_review!(task, id, checked)
+    metadata = %{"task_version" => task.version}
+    metadata = if checked, do: Map.put(metadata, "pilot", checked), else: metadata
 
     decision = %DecisionRecord{
       project_id: project_id,
@@ -441,7 +445,7 @@ defmodule Samgita.Tasks do
       kind: kind,
       verdict: verdict,
       summary: attrs["summary"],
-      metadata: %{"task_version" => task.version}
+      metadata: metadata
     }
 
     decision =
@@ -541,7 +545,7 @@ defmodule Samgita.Tasks do
        do: Commands.fail!(:invalid)
   end
 
-  defp require_review!(task, id) do
+  defp require_review!(task, id, checked) do
     review =
       Repo.one(
         from d in DecisionRecord,
@@ -551,7 +555,8 @@ defmodule Samgita.Tasks do
       )
 
     if !review || review.verdict != "approve" ||
-         review.metadata["task_version"] != task.version - 1,
+         review.metadata["task_version"] != task.version - 1 ||
+         (checked && get_in(review.metadata, ["pilot", "revision"]) != checked["revision"]),
        do: Commands.fail!(:invalid_transition)
   end
 
