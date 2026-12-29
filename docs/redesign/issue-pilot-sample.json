@@ -1,0 +1,245 @@
+{
+  "policy": {
+    "00000000-0000-4000-8000-000000000004": {
+      "enabled": true,
+      "label_id": "15",
+      "sender_ids": [
+        "75"
+      ],
+      "base_ref": "main",
+      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "workflow_id": "45"
+    }
+  },
+  "event": {
+    "schema_version": "1.0",
+    "event_id": "00000000-0000-4000-8000-000000000008",
+    "delivery_attempt_id": "00000000-0000-4000-8000-000000000009",
+    "created_at": "2026-12-28T10:00:00Z",
+    "correlation_id": "00000000-0000-4000-8000-000000000006",
+    "type": "github.issues",
+    "project_ref": "00000000-0000-4000-8000-000000000001",
+    "payload": {
+      "sequence": 41,
+      "resource_type": "github_delivery",
+      "resource_id": "00000000-0000-4000-8000-000000000006",
+      "source": "github",
+      "source_id": "00000000-0000-4000-8000-000000000007",
+      "data": {
+        "github_repository_id": "00000000-0000-4000-8000-000000000002",
+        "repository_id": "00000000-0000-4000-8000-000000000003",
+        "delivery_id": "00000000-0000-4000-8000-000000000007",
+        "event": "issues",
+        "action": "labeled",
+        "facts": {
+          "kind": "issue",
+          "number": "3",
+          "resource_id": "3",
+          "external_id": "300",
+          "state": "open",
+          "updated_at": "2026-12-28T10:00:00Z",
+          "sender_id": "75",
+          "label_id": "15",
+          "label_ids": [
+            "15"
+          ]
+        },
+        "untrusted_input_ref": "00000000-0000-4000-8000-000000000006",
+        "input_trust": "untrusted",
+        "occurred_at": "2026-12-28T10:00:00Z",
+        "pilot": {
+          "source_id": "00000000-0000-4000-8000-000000000005",
+          "mapping_id": "00000000-0000-4000-8000-000000000004",
+          "repository_id": "30",
+          "repository": "pilot-example/pagination",
+          "issue_id": "300",
+          "issue_number": 3,
+          "base_ref": "main",
+          "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "workflow_id": "45"
+        },
+        "connection_id": "00000000-0000-4000-8000-000000000012",
+        "installation_id": "20",
+        "host": "github.com"
+      },
+      "before": null,
+      "after": null
+    }
+  },
+  "mapping": {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "project_id": "00000000-0000-4000-8000-000000000001",
+    "enabled": true,
+    "repository": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "repository_id": "00000000-0000-4000-8000-000000000003",
+      "connection_id": "00000000-0000-4000-8000-000000000012",
+      "external_id": "30",
+      "full_name": "pilot-example/pagination",
+      "default_branch": "main",
+      "state": "verified"
+    }
+  },
+  "delivery": {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "delivery_id": "00000000-0000-4000-8000-000000000007",
+    "event_name": "issues",
+    "action": "labeled",
+    "installation_id": "20",
+    "repository_external_id": "30",
+    "input_trust": "untrusted",
+    "payload": {
+      "facts": {
+        "kind": "issue",
+        "number": "3",
+        "resource_id": "3",
+        "external_id": "300",
+        "state": "open",
+        "updated_at": "2026-12-28T10:00:00Z",
+        "sender_id": "75",
+        "label_id": "15",
+        "label_ids": [
+          "15"
+        ]
+      },
+      "untrusted_input": {
+        "trust": "untrusted",
+        "truncated": {
+          "title": false,
+          "body": false
+        },
+        "title": "Fix the last page",
+        "body": "The last item is repeated.\n\nAcceptance criteria\nThe last page of 11 records with page size 10 contains only item 11."
+      }
+    }
+  },
+  "source": {
+    "data": {
+      "source_id": "00000000-0000-4000-8000-000000000005",
+      "mapping_id": "00000000-0000-4000-8000-000000000004",
+      "repository_id": "30",
+      "repository": "pilot-example/pagination",
+      "issue_id": "300",
+      "issue_number": 3,
+      "base_ref": "main",
+      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "workflow_id": "45"
+    }
+  },
+  "plan": {
+    "title": "Fix the last page",
+    "tasks": [
+      {
+        "title": "Fix the last page",
+        "description": "Correct the final page boundary and add a regression test.",
+        "acceptance": "The last page of 11 records with page size 10 contains only item 11.",
+        "assignee_agent_id": "00000000-0000-4000-8000-000000000010",
+        "required_capabilities": []
+      }
+    ]
+  },
+  "task": {
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "project_id": "00000000-0000-4000-8000-000000000001",
+      "title": "Fix the last page",
+      "description": "Correct the final page boundary and add a regression test.\n\nAcceptance criterion from the Issue:\nThe last page of 11 records with page size 10 contains only item 11.",
+      "assignee_agent_id": "00000000-0000-4000-8000-000000000010",
+      "parent_task_id": null,
+      "required_capabilities": [],
+      "state": "open",
+      "version": 2,
+      "adopted": true,
+      "execution_hold": false,
+      "pilot": {
+        "source_id": "00000000-0000-4000-8000-000000000005",
+        "mapping_id": "00000000-0000-4000-8000-000000000004",
+        "repository_id": "30",
+        "repository": "pilot-example/pagination",
+        "issue_id": "300",
+        "issue_number": 3,
+        "base_ref": "main",
+        "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "workflow_id": "45"
+      }
+    }
+  },
+  "assignment": {
+    "schema_version": "1.0",
+    "event_id": "00000000-0000-4000-8000-000000000013",
+    "delivery_attempt_id": "00000000-0000-4000-8000-000000000014",
+    "created_at": "2026-12-28T10:00:00Z",
+    "correlation_id": "00000000-0000-4000-8000-000000000015",
+    "type": "task.assigned",
+    "project_ref": "00000000-0000-4000-8000-000000000001",
+    "task_ref": "00000000-0000-4000-8000-000000000011",
+    "payload": {
+      "sequence": 43,
+      "resource_type": "task",
+      "resource_id": "00000000-0000-4000-8000-000000000011",
+      "source": "domain",
+      "source_id": null,
+      "data": {
+        "pilot_source_id": "00000000-0000-4000-8000-000000000005",
+        "assignee_agent_id": "00000000-0000-4000-8000-000000000010",
+        "previous_assignee_agent_id": null,
+        "task_version": 2
+      },
+      "before": {
+        "state": "open",
+        "version": 1,
+        "adopted": true,
+        "execution_hold": false
+      },
+      "after": {
+        "state": "open",
+        "version": 2,
+        "adopted": true,
+        "execution_hold": false
+      }
+    }
+  },
+  "bound_source": {
+    "data": {
+      "source_id": "00000000-0000-4000-8000-000000000005",
+      "mapping_id": "00000000-0000-4000-8000-000000000004",
+      "repository_id": "30",
+      "repository": "pilot-example/pagination",
+      "issue_id": "300",
+      "issue_number": 3,
+      "base_ref": "main",
+      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "workflow_id": "45",
+      "task_id": "00000000-0000-4000-8000-000000000011"
+    }
+  },
+  "result": {
+    "artifact_id": "00000000-0000-4000-8000-000000000020",
+    "summary": "Corrected the last page and added a regression test.",
+    "reference": "https://github.com/pilot-example/pagination/pull/7",
+    "pilot": {
+      "pr_number": 7,
+      "head_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "branch": "agent/00000000-0000-4000-8000-000000000011",
+      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "tests": {
+        "command": "mix test test/pagination_test.exs",
+        "exit_code": 0,
+        "summary": "2 tests, 0 failures",
+        "tree_sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "baseline": {
+          "exit_code": 1,
+          "log_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "regression": {
+          "exit_code": 0,
+          "log_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "suite": {
+          "exit_code": 0,
+          "log_sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      }
+    }
+  }
+}

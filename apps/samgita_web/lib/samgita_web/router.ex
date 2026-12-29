@@ -173,6 +173,8 @@ defmodule SamgitaWeb.Router do
   scope "/api/agent", SamgitaWeb do
     pipe_through :agent_api
 
+    get "/projects/:project_id/pilot_sources/:id", GitHubController, :pilot_source
+
     get "/projects/:project_id/github/repositories", GitHubController, :mappings
     get "/projects/:project_id/github/repositories/:id/facts", GitHubController, :facts
 

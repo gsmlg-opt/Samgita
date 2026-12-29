@@ -183,3 +183,13 @@ if config_env() == :prod do
     http: [ip: {0, 0, 0, 0, 0, 0, 0, 0}, port: String.to_integer(System.get_env("PORT", "4870"))],
     secret_key_base: secret_key_base
 end
+
+if json = System.get_env("SAMGITA_ISSUE_PILOTS") do
+  case Jason.decode(json) do
+    {:ok, mappings} when is_map(mappings) ->
+      config :samgita, :issue_pilots, mappings
+
+    _ ->
+      raise "SAMGITA_ISSUE_PILOTS requires a JSON object keyed by mapping ID"
+  end
+end

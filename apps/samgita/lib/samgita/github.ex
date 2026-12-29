@@ -658,10 +658,11 @@ defmodule Samgita.GitHub do
       source_id: source_id
     }
 
-    Enum.map(
-      mappings,
-      &Events.append!(
-        &1.project_id,
+    Enum.map(mappings, fn mapping ->
+      data = Samgita.IssuePilots.observe!(mapping, connection, type, data)
+
+      Events.append!(
+        mapping.project_id,
         type,
         ctx,
         resource_type,
@@ -672,7 +673,7 @@ defmodule Samgita.GitHub do
           "host" => connection.host
         })
       )
-    )
+    end)
   end
 
   @doc false
@@ -760,6 +761,21 @@ defmodule Samgita.GitHub do
            DateTime.diff(connection.rate_limited_until, now)
          )},
       else: :ok
+  end
+
+  @doc false
+  def pilot_fetch(connection, repository, request) do
+    client = Application.get_env(:samgita, :github_client, Client)
+
+    with :ok <- quota(connection, DateTime.utc_now()) do
+      case client.fetch(connection, repository, request, []) do
+        {:error, %Failure{} = failure} = error ->
+          persist_association_failure(connection, failure, error, [])
+
+        result ->
+          result
+      end
+    end
   end
 
   defp verify_association(connection, external_id, opts) do

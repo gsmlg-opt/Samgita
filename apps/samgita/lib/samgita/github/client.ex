@@ -29,7 +29,7 @@ defmodule Samgita.GitHub.Client do
   @max_bytes 2_097_152
   @max_retry_seconds 604_800
   @max_unix_seconds 253_402_300_799
-  @list_kinds [:issues, :pulls, :workflow_runs, :check_runs]
+  @list_kinds [:issues, :pulls, :workflow_runs, :check_runs, :pilot_runs]
 
   def verify(connection, external_id, opts \\ []) do
     with {:ok, context} <- authorize(connection, external_id, opts) do
@@ -52,7 +52,13 @@ defmodule Samgita.GitHub.Client do
           do: Enum.reject(items, &Map.has_key?(&1, "pull_request")),
           else: items
 
-      {:ok, %{items: filter_since(items, since), next_page: next_page}}
+      result = %{items: filter_since(items, since), next_page: next_page}
+
+      if request.kind == :pilot_runs do
+        {:ok, Map.put(result, :total_count, body["total_count"])}
+      else
+        {:ok, result}
+      end
     else
       {:error, %Failure{class: :not_found, code: :object_absent}} ->
         {:ok, %{items: [], next_page: nil, missing: true}}
@@ -413,6 +419,11 @@ defmodule Samgita.GitHub.Client do
           do: [{"per_page", "50"}, {"page", Integer.to_string(page)}],
           else: []
 
+      params =
+        if request.kind == :pilot_runs,
+          do: params ++ [{"head_sha", request.head_sha}],
+          else: params
+
       params = if request.kind == :issues, do: params ++ [{"state", "all"}], else: params
       params = if request.kind == :pulls, do: params ++ [{"state", "all"}], else: params
 
@@ -431,6 +442,15 @@ defmodule Samgita.GitHub.Client do
   defp suffix(%{kind: :issues}, _), do: {:ok, "/issues"}
   defp suffix(%{kind: :pulls}, _), do: {:ok, "/pulls"}
   defp suffix(%{kind: :workflow_runs}, _), do: {:ok, "/actions/runs"}
+
+  defp suffix(%{kind: :pilot_runs, workflow_id: workflow_id, head_sha: sha}, _) do
+    with {:ok, id} <- positive_id(workflow_id),
+         true <- is_binary(sha) and Regex.match?(~r/\A[a-f0-9]{40}\z/, sha) do
+      {:ok, "/actions/workflows/#{id}/runs"}
+    else
+      _ -> error(:permanent, :invalid_request)
+    end
+  end
 
   defp suffix(%{kind: :check_runs}, branch),
     do: {:ok, "/commits/" <> URI.encode(branch, &URI.char_unreserved?/1) <> "/check-runs"}
@@ -455,7 +475,10 @@ defmodule Samgita.GitHub.Client do
   defp suffix(_, _), do: error(:permanent, :invalid_request)
 
   defp items(body, kind) when kind in [:issues, :pulls] and is_list(body), do: list_items(body)
-  defp items(%{"workflow_runs" => items}, :workflow_runs), do: list_items(items)
+
+  defp items(%{"workflow_runs" => items}, kind) when kind in [:workflow_runs, :pilot_runs],
+    do: list_items(items)
+
   defp items(%{"check_runs" => items}, :check_runs), do: list_items(items)
   defp items(body, kind) when is_map(body) and kind not in @list_kinds, do: {:ok, [body]}
   defp items(_, _), do: error(:permanent, :invalid_response)

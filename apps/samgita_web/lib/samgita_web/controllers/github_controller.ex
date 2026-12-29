@@ -2,6 +2,13 @@ defmodule SamgitaWeb.GitHubController do
   use SamgitaWeb, :controller
   alias Samgita.GitHub
 
+  def pilot_source(conn, %{"project_id" => project, "id" => id}) do
+    case Samgita.IssuePilots.recheck(conn.assigns.samgita_principal, project, id) do
+      {:ok, data} -> respond(conn, {:ok, %{"data" => data}})
+      error -> respond(conn, error)
+    end
+  end
+
   def connections(conn, params),
     do: respond(conn, GitHub.connections(conn.assigns.samgita_principal, params))
 
