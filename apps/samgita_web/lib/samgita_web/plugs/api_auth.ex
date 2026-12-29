@@ -1,7 +1,7 @@
 defmodule SamgitaWeb.Plugs.ApiAuth do
   @moduledoc """
   API authentication plug that verifies API keys from the x-api-key header.
-  API keys are configured via the SAMGITA_API_KEYS environment variable.
+  API keys are configured through SecretHub references or SAMGITA_API_KEYS.
   """
 
   import Plug.Conn
@@ -9,12 +9,18 @@ defmodule SamgitaWeb.Plugs.ApiAuth do
   def init(opts), do: opts
 
   def call(conn, _opts) do
-    valid_keys = Application.get_env(:samgita, :api_keys, [])
+    case Samgita.Credentials.api_keys() do
+      {:ok, []} ->
+        conn
 
-    if valid_keys == [] do
-      conn
-    else
-      check_api_key(conn, valid_keys)
+      {:ok, keys} ->
+        check_api_key(conn, keys)
+
+      :unavailable ->
+        conn
+        |> put_status(:service_unavailable)
+        |> Phoenix.Controller.json(%{error: "Authentication unavailable"})
+        |> halt()
     end
   end
 

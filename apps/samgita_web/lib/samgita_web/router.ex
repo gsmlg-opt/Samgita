@@ -259,7 +259,8 @@ defmodule SamgitaWeb.Router do
     machine_credential? =
       Enum.any?(get_req_header(conn, "authorization"), &String.match?(&1, ~r/^bearer /i))
 
-    if machine_credential? and Application.get_env(:samgita, :api_keys, []) == [] do
+    if machine_credential? and Application.get_env(:samgita, :api_keys, []) == [] and
+         not Map.has_key?(Application.get_env(:samgita, :secrethub_refs, %{}), "api_keys") do
       conn
       |> SamgitaWeb.FallbackController.call({:error, Samgita.Error.new(:forbidden)})
       |> halt()
